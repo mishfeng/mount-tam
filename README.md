@@ -1,6 +1,6 @@
 # Mount Tam Webring
 
-A small webring that loops around Mount Tam. It's a handful of personal sites linked in a circle, and a standing invitation: if you're visiting the Bay, interning here, or just around, hit me up and I'll take you up the mountain. Not a big deal.
+A small webring that loops around Mount Tam. It's a handful of personal sites linked in a circle, and a standing invitation: if you're visiting the Bay, interning here, or just around, hit me up and I'll take you up to see the sunrise!
 
 ## Join the ring
 
