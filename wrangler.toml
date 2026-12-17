@@ -1,0 +1,10 @@
+name = "mount-tam"
+main = "src/index.tsx"
+compatibility_date = "2025-01-01"
+
+[build]
+command = "npm run build"
+watch_dir = "members"
+
+[assets]
+directory = "public"
