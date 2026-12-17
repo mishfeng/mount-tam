@@ -15,6 +15,12 @@ describe('routes', () => {
     expect(html).toContain('https://ring.test/embed.js')
   })
 
+  it('points link previews at an absolute image URL', async () => {
+    const html = await (await get('/')).text()
+    expect(html).toContain('<meta property="og:image" content="https://ring.test/og.jpg"')
+    expect(html).toContain('rel="apple-touch-icon"')
+  })
+
   it('next and prev walk the ring and wrap', async () => {
     const first = members[0]
     const last = members[members.length - 1]

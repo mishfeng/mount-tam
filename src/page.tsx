@@ -89,8 +89,17 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
           <meta name="description" content={description} />
           <meta property="og:title" content="Mount Tam Webring" />
           <meta property="og:description" content={description} />
+          <meta property="og:type" content="website" />
+          <meta property="og:url" content={`${origin}/`} />
+          <meta property="og:image" content={`${origin}/og.jpg`} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content="A shaded relief map of Mount Tamalpais with the webring drawn as a loop trail around the peak." />
+          <meta name="twitter:card" content="summary_large_image" />
           <meta name="theme-color" content="#0b0d0c" />
+          <link rel="icon" href="/favicon.ico" sizes="48x48" />
           <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+          <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
           <link rel="preconnect" href="https://fonts.googleapis.com" />
           <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
           <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;900;1000&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />

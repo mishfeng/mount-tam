@@ -42,7 +42,7 @@ Anyone can join. It takes one file and one pull request.
 
 It's a [Hono](https://hono.dev) app on Cloudflare Workers. The files in `members/` are checked and bundled into the Worker at build time, so there is no database: merging a pull request and deploying is the whole update. The hiker count lives in `ring.json`.
 
-The map is real terrain. `scripts/build_map.py` builds `public/relief.jpg` and `public/elev.bin` from the [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data; rerun it only to change the map's framing.
+The map is real terrain. `scripts/build_map.py` builds `public/relief.jpg` and `public/elev.bin` from the [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data; rerun it only to change the map's framing. `scripts/build_og.py` draws the link-preview image (`public/og.jpg`) and the raster favicons from that map; rerun it after changing the map.
 
 ## Development
 
