@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import app from '../index'
 import ring from '../generated/ring.json'
 import { allowsFraming } from '../frame'
+import { Page } from '../page'
 
 const members = ring.members
 const get = (path: string) => app.request(`https://ring.test${path}`)
@@ -19,6 +20,26 @@ describe('routes', () => {
     const html = await (await get('/')).text()
     expect(html).toContain('<meta property="og:image" content="https://ring.test/og.jpg"')
     expect(html).toContain('rel="apple-touch-icon"')
+  })
+
+  it('labels every panel with its heading and separates Wander status from errors', async () => {
+    const html = await (await get('/')).text()
+    for (const panel of ['home', 'about', 'members', 'wander', 'join']) {
+      expect(html).toContain(`id="${panel}" aria-labelledby="${panel}-title"`)
+      expect(html).toContain(`<h${panel === 'home' ? 1 : 2} id="${panel}-title"`)
+    }
+    expect(html).toContain('<h2 id="wander-title" class="sr">Wander</h2>')
+    expect(html).toContain('id="wander" aria-labelledby="wander-title" tabindex="-1"')
+    expect(html).toContain('id="none" role="status"')
+    expect(html).toContain('id="fb-note" role="status"')
+    expect(html).toContain('id="fb-error" role="alert"')
+  })
+
+  it('renders a polite empty state when there are no members', async () => {
+    const html = await Page({ members: [], hikers: 0, origin: 'https://ring.test' }).toString()
+    expect(html).toContain('id="none" role="status">No members yet.')
+    expect(html).toContain('id="fb-note" role="status">No members yet.')
+    expect(html).not.toContain('class="row"')
   })
 
   it('next and prev walk the ring and wrap', async () => {

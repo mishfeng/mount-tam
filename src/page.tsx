@@ -40,33 +40,39 @@ const Map = ({ members }: { members: Member[] }) => {
   const points = stops(members.length)
   const d = loopPath(points)
   const [px, py] = map.peak
+  const viewBox = `0 0 ${map.box[0]} ${map.box[1]}`
   return (
-    <svg id="map" viewBox={`0 0 ${map.box[0]} ${map.box[1]}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <image href="/relief.jpg" x={map.image.x} y={map.image.y} width={map.image.w} height={map.image.h} preserveAspectRatio="none" />
-      {Object.entries(map.places).map(([name, [x, y]]) => (
-        <g class={x < 450 ? 'place under-title' : 'place'}>
-          <circle cx={x} cy={y} r="2" />
-          <text x={x + 7} y={y + 3}>{name}</text>
-        </g>
-      ))}
-      <path class="trail-bg" d={d} />
-      <path class="trail" d={d} />
-      <g class="peak">
-        <path d={`M${px - 9},${py + 6} l9,-16 l9,16z`} />
-        <text x={px} y={py + 22}>MT TAMALPAIS · 2,571 FT</text>
-      </g>
-      {members.map((m, i) => {
-        const [x, y] = points[i]
-        const right = x > LOOP.cx
-        return (
-          <g class="pin" data-i={i}>
-            <circle cx={x} cy={y} r="11" />
-            <text class="num" x={x} y={y + 4}>{i + 1}</text>
-            <text class="lab" x={x + (right ? 18 : -18)} y={y + 4} text-anchor={right ? 'start' : 'end'}>{siteLabel(m.url)}</text>
+    <>
+      <svg id="terrain" viewBox={viewBox} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <image href="/relief.jpg" x={map.image.x} y={map.image.y} width={map.image.w} height={map.image.h} preserveAspectRatio="none" />
+      </svg>
+      <div class="map-scrim" aria-hidden="true"></div>
+      <svg id="map" viewBox={viewBox} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        {Object.entries(map.places).map(([name, [x, y]]) => (
+          <g class={x < 450 ? 'place under-title' : 'place'}>
+            <circle cx={x} cy={y} r="2" />
+            <text x={x + 7} y={y + 3}>{name}</text>
           </g>
-        )
-      })}
-    </svg>
+        ))}
+        <path class="trail-bg" d={d} />
+        <path class="trail" d={d} />
+        <g class="peak">
+          <path d={`M${px - 9},${py + 6} l9,-16 l9,16z`} />
+          <text x={px} y={py + 22}>MT TAMALPAIS · 2,571 FT</text>
+        </g>
+        {members.map((m, i) => {
+          const [x, y] = points[i]
+          const right = x > LOOP.cx
+          return (
+            <g class="pin" data-i={i}>
+              <circle cx={x} cy={y} r="11" />
+              <text class="num" x={x} y={y + 4}>{i + 1}</text>
+              <text class="lab" x={x + (right ? 18 : -18)} y={y + 4} text-anchor={right ? 'start' : 'end'}>{siteLabel(m.url)}</text>
+            </g>
+          )
+        })}
+      </svg>
+    </>
   )
 }
 
@@ -78,7 +84,6 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
     image: map.image,
     geo: map.geo,
     elev: map.elev,
-    box: map.box,
     peak: map.peak,
     bay: map.bay,
   }
@@ -89,7 +94,7 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
       <html lang="en">
         <head>
           <meta charset="utf-8" />
-          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
           <title>Mount Tam Webring</title>
           <meta name="description" content={description} />
           <meta property="og:title" content="Mount Tam Webring" />
@@ -126,8 +131,8 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
           </header>
 
           <main>
-            <section class="page" id="home" aria-label="Home">
-              <h1 class="big"><span>Mount</span><span class="out">Tam</span></h1>
+            <section class="page" id="home" aria-labelledby="home-title">
+              <h1 id="home-title" class="big"><span>Mount</span>{' '}<span class="out">Tam</span></h1>
               <nav class="widget glass" aria-label="Visit a member">
                 <button id="wp" aria-label="Previous member">←</button>
                 <button id="wr" aria-label="Random member"><Peak /></button>
@@ -135,10 +140,10 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
               </nav>
             </section>
 
-            <section class="page" id="about" aria-label="About">
+            <section class="page" id="about" aria-labelledby="about-title" inert>
               <div class="glass card">
                 <span class="mono">02 / About</span>
-                <h2 class="big">What is a <span class="out">webring?</span></h2>
+                <h2 id="about-title" class="big">What is a <span class="out">webring?</span></h2>
                 <p>One of the earliest ways people found new corners of the web. Each site links to the next, forming a loop you can follow from person to person. No algorithm, no feed, no ads.</p>
                 <p>This one loops around Mount Tam, my favorite place in the Bay. I grew up in San Francisco and didn’t appreciate it until college. Since then I’ve brought up friends from Singapore, Canada and Ohio, and once 47 people at the same time.</p>
                 <p>Visiting, interning here, or just around? <a href="https://wallacetang.com">Hit me up</a> and I’ll take you. Not a big deal.</p>
@@ -146,10 +151,10 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
               </div>
             </section>
 
-            <section class="page" id="members" aria-label="Members">
+            <section class="page" id="members" aria-labelledby="members-title" inert>
               <div class="glass list">
                 <span class="mono">03 / Members</span>
-                <h2 class="big">On the <span class="out">trail</span></h2>
+                <h2 id="members-title" class="big">On the <span class="out">trail</span></h2>
                 <label class="search"><span class="sr">Search members</span><input id="q" placeholder="search members" autocomplete="off" /></label>
                 <div id="rows">
                   {members.map((m, i) => (
@@ -160,18 +165,22 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
                     </button>
                   ))}
                 </div>
-                <p class="mono" id="none" hidden>Nobody by that name yet.</p>
+                <p class="mono" id="none" role="status">{members.length ? '' : 'No members yet.'}</p>
               </div>
             </section>
 
-            <section class="page" id="wander" aria-label="Wander">
+            <section class="page" id="wander" aria-labelledby="wander-title" tabindex={-1} inert>
+              <h2 id="wander-title" class="sr">Wander</h2>
               <div class="win">
                 <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="url" id="url"></span></div>
                 <div class="view">
                   <div class="fallback" id="fallback">
                     <b id="fb-name"></b>
-                    <span class="mono" id="fb-note"></span>
-                    <a class="btn solid" id="fb-open" target="_blank" rel="noopener">Open their site ↗</a>
+                    <div class="mono">
+                      <div id="fb-note" role="status">{members.length ? '' : 'No members yet.'}</div>
+                      <div id="fb-error" role="alert"></div>
+                    </div>
+                    <a class="btn solid" id="fb-open" target="_blank" rel="noopener" hidden>Open site ↗</a>
                   </div>
                   <iframe id="frame" title="Member site" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer" hidden></iframe>
                 </div>
@@ -185,9 +194,9 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
               </div>
             </section>
 
-            <section class="page" id="join" aria-label="Join">
+            <section class="page" id="join" aria-labelledby="join-title" inert>
               <div class="pitch">
-                <h2 class="big">Want<br /><span class="out">in?</span></h2>
+                <h2 id="join-title" class="big">Want<br /><span class="out">in?</span></h2>
                 <div class="count"><b>{hikers}</b><span class="mono">people hiked<br />up so far</span></div>
               </div>
               <div class="term glass">

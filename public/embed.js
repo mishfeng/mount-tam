@@ -24,8 +24,10 @@
     'nav{display:flex;align-items:center;justify-content:center;gap:0.5em}' +
     'a{color:var(--webring-color,inherit);text-decoration:none;transition:color 0.2s ease}' +
     'a:hover{color:var(--webring-accent,#ff6a3d)}' +
+    'a:focus-visible{outline:2px solid var(--webring-accent,#ff6a3d);outline-offset:3px;border-radius:2px}' +
     '.arrow{font-size:0.9em;font-weight:700;line-height:1}' +
-    '.peak{display:inline-flex;align-items:center}'
+    '.peak{display:inline-flex;align-items:center}' +
+    '@media (prefers-reduced-motion:reduce){a{transition:none}}'
 
   function link(href, className, label) {
     var a = document.createElement('a')
