@@ -70,12 +70,17 @@ const Map = ({ members }: { members: Member[] }) => {
   )
 }
 
+const INTRO_GATE = `(function(){try{if((location.hash===''||location.hash==='#home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('intro')){document.documentElement.classList.add('intro');sessionStorage.setItem('intro','1')}}catch(e){}})()`
+
 export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: number; origin: string }) => {
   const data = {
     members: members.map((m) => ({ slug: m.slug, name: m.name, url: m.url, site: siteLabel(m.url), from: m.from ?? '', placeholder: m.placeholder === true })),
     image: map.image,
     geo: map.geo,
     elev: map.elev,
+    box: map.box,
+    peak: map.peak,
+    bay: map.bay,
   }
   const description = 'A small webring that loops around Mount Tam. Visiting the Bay? Come up with me.'
   return (
@@ -104,6 +109,8 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
           <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
           <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;900;1000&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
           <link rel="stylesheet" href="/app.css" />
+          {/* Decide before first paint whether the opening zoom plays, so the page never flashes in first. */}
+          <script dangerouslySetInnerHTML={{ __html: INTRO_GATE }} />
         </head>
         <body data-p="0">
           <Map members={members} />
@@ -208,6 +215,7 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
           <span class="keys mono">← → to switch</span>
 
           <script id="data" type="application/json">{raw(JSON.stringify(data).replace(/</g, '\\u003c'))}</script>
+          <script src="/intro.js" defer></script>
           <script src="/app.js" defer></script>
         </body>
       </html>
