@@ -7,11 +7,16 @@
   var page = 0
   var cur = 0
   var shown = -1
+  var preview = 0
   var dock = $$('#dock a')
+  var panels = PAGES.map(function (id) { return document.getElementById(id) })
+  var rows = $$('#rows .row')
+  var pins = $$('#map .pin')
 
-  function go(i) {
+  function go(i, focusPanel) {
     page = (i + PAGES.length) % PAGES.length
     document.body.dataset.p = page
+    panels.forEach(function (panel, k) { panel.inert = k !== page })
     dock.forEach(function (a, k) {
       if (k === page) a.setAttribute('aria-current', 'page')
       else a.removeAttribute('aria-current')
@@ -19,6 +24,7 @@
     })
     if (location.hash.slice(1) !== PAGES[page]) history.replaceState(null, '', page ? '#' + PAGES[page] : location.pathname)
     if (page === 3 && shown !== cur) show(cur)
+    if (focusPanel) panels[page].focus({ preventScroll: true })
   }
 
   // Wander: show a member's site in the frame when their site allows it.
@@ -27,10 +33,16 @@
     cur = (i + M.length) % M.length
     if (page !== 3) return
     shown = cur
+    var request = ++preview
     var m = M[cur]
     var frame = $('#frame')
+    var fallback = $('#fallback')
+    var note = $('#fb-note')
+    var error = $('#fb-error')
     frame.hidden = true
     frame.removeAttribute('src')
+    fallback.hidden = false
+    error.textContent = ''
     $('#url').textContent = m.site
     $('#who').textContent = m.name
     if (m.from) {
@@ -41,20 +53,31 @@
     $('#open').href = $('#fb-open').href = m.url
     $('#fb-name').textContent = m.name
     $('#fb-open').hidden = m.placeholder
-    $('#fb-note').textContent = m.placeholder ? 'Placeholder. A real friend goes here.' : 'Loading ' + m.site
+    note.textContent = m.placeholder ? 'Placeholder. A real friend goes here.' : 'Loading ' + m.site + '…'
     if (m.placeholder) return
     fetch('/api/frame/' + m.slug)
-      .then(function (r) { return r.json() })
       .then(function (r) {
-        if (shown !== M.indexOf(m)) return
+        if (!r.ok) throw new Error('Preview check failed')
+        return r.json()
+      })
+      .then(function (r) {
+        if (request !== preview) return
+        if (!r || typeof r.frameable !== 'boolean') throw new Error('Invalid preview response')
         if (r.frameable) {
           frame.src = m.url
           frame.hidden = false
+          note.textContent = ''
+          if (fallback.contains(document.activeElement)) panels[3].focus({ preventScroll: true })
+          fallback.hidden = true
         } else {
-          $('#fb-note').textContent = m.site + ' can’t be shown inside another page'
+          note.textContent = m.site + ' can’t be shown inside another page.'
         }
       })
-      .catch(function () { $('#fb-note').textContent = m.site })
+      .catch(function () {
+        if (request !== preview) return
+        note.textContent = ''
+        error.textContent = 'Couldn’t check the preview. Open the site to visit it directly.'
+      })
   }
 
   function random() {
@@ -70,18 +93,29 @@
   $('#prev').onclick = function () { show(cur - 1) }
   $('#next').onclick = function () { show(cur + 1) }
   $('#rand').onclick = random
-  $('#wp').onclick = function () { cur = cur - 1; go(3) }
-  $('#wn').onclick = function () { cur = cur + 1; go(3) }
-  $('#wr').onclick = function () { go(3); random() }
+  $('#wp').onclick = function () { cur = cur - 1; go(3, true) }
+  $('#wn').onclick = function () { cur = cur + 1; go(3, true) }
+  $('#wr').onclick = function () { random(); go(3, true) }
   $('.brand').onclick = function (e) { e.preventDefault(); go(0) }
 
   // Member rows and map pins light up together and open the member in Wander.
-  $$('[data-i]').forEach(function (el) {
-    var i = +el.dataset.i
-    function hot(on) { $$('[data-i="' + i + '"]').forEach(function (e) { e.classList.toggle('hot', on) }) }
-    el.addEventListener('mouseenter', function () { hot(true) })
-    el.addEventListener('mouseleave', function () { hot(false) })
-    el.addEventListener('click', function () { cur = i; go(3) })
+  rows.forEach(function (row, i) {
+    var pin = pins[i]
+    var stops = [row, pin]
+    var hovered = new Set()
+    var focused = false
+    function hot() {
+      var on = focused || hovered.size > 0
+      row.classList.toggle('hot', on)
+      pin.classList.toggle('hot', on)
+    }
+    row.addEventListener('focusin', function () { focused = true; hot() })
+    row.addEventListener('focusout', function () { focused = false; hot() })
+    stops.forEach(function (el) {
+      el.addEventListener('mouseenter', function () { hovered.add(el); hot() })
+      el.addEventListener('mouseleave', function () { hovered.delete(el); hot() })
+      el.addEventListener('click', function () { cur = i; go(3, el === row) })
+    })
   })
 
   $('#q').addEventListener('input', function (e) {
@@ -90,10 +124,10 @@
     M.forEach(function (m, i) {
       var ok = (m.name + ' ' + m.site + ' ' + m.from).toLowerCase().indexOf(s) !== -1
       any = any || ok
-      $$('#rows .row')[i].hidden = !ok
-      $$('#map .pin')[i].classList.toggle('dim', !ok)
+      rows[i].hidden = !ok
+      pins[i].classList.toggle('dim', !ok)
     })
-    $('#none').hidden = any
+    $('#none').textContent = any ? '' : M.length ? 'Nobody by that name yet.' : 'No members yet.'
   })
 
   addEventListener('keydown', function (e) {

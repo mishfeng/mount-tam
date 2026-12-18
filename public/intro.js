@@ -7,7 +7,6 @@
   var ZOOM_MS = 4000
   var HOLD_MS = 700
   var svg = document.getElementById('map')
-  var box = data.box
   var done = false
   var raf = 0
   var timers = []
@@ -46,26 +45,20 @@
   cam.appendChild(ping)
 
   // Where the page's map ends up on screen: translate(e, f) scale(s) of SVG units.
-  function landing() {
-    var vw = innerWidth, vh = innerHeight
-    var k = Math.max(vw / box[0], vh / box[1])
-    var fit = new DOMMatrix().translate((vw - box[0] * k) / 2, (vh - box[1] * k) / 2).scale(k)
-    var cs = getComputedStyle(svg)
-    var o = cs.transformOrigin.split(' ').map(parseFloat)
-    var m = new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform)
-    var end = new DOMMatrix().translate(o[0], o[1]).multiply(m).translate(-o[0], -o[1]).multiply(fit)
+  function landing(vw, vh) {
+    var end = svg.getScreenCTM()
     return { s: end.a, cx: (vw / 2 - end.e) / end.a, cy: (vh / 2 - end.f) / end.a }
   }
   // The opening view: as much of the Bay as fits without running off the image.
-  function opening() {
-    var vw = innerWidth, vh = innerHeight, b = data.bay.image
+  function opening(vw, vh) {
+    var b = data.bay.image
     var s = Math.max(Math.min(vw / 5800, vh / 5400), vw / (b.w - 300), vh / (b.h - 300))
     // On narrow screens, slide west so the mountain starts in view.
     var cx = Math.min(b.x + b.w / 2, data.peak[0] + vw / s * 0.3)
     return { s: s, cx: cx, cy: b.y + b.h / 2 + Math.min(300, (b.h - 300 - vh / s) / 2) }
   }
-  function place(v) {
-    cam.style.transform = 'translate(' + (innerWidth / 2 - v.s * v.cx) + 'px,' + (innerHeight / 2 - v.s * v.cy) + 'px) scale(' + v.s + ')'
+  function place(v, vw, vh) {
+    cam.style.transform = 'translate(' + (vw / 2 - v.s * v.cx) + 'px,' + (vh / 2 - v.s * v.cy) + 'px) scale(' + v.s + ')'
     cam.style.setProperty('--inv', 1 / v.s)
   }
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 }
@@ -79,7 +72,7 @@
     later(function () { root.classList.add('chrome') }, 1900)
     later(finish, 3600)
   }
-  function finish() {
+  function finish(immediate) {
     if (done) return
     done = true
     cancelAnimationFrame(raf)
@@ -87,21 +80,26 @@
     removeEventListener('keydown', skip, true)
     removeEventListener('pointerdown', skip, true)
     removeEventListener('wheel', skip, true)
-    root.classList.add('intro-out')
-    setTimeout(function () {
+    function reveal() {
       intro.remove()
       root.classList.remove('intro', 'landed', 'words', 'chrome', 'intro-out')
-    }, 700)
+    }
+    if (immediate === true) reveal()
+    else {
+      root.classList.add('intro-out')
+      setTimeout(reveal, 700)
+    }
   }
   function skip(e) {
     e.stopPropagation()
-    finish()
+    finish(e.type === 'keydown')
   }
 
   function run() {
     if (done) return
-    var from = opening(), to = landing()
-    place(from)
+    var vw = intro.clientWidth, vh = intro.clientHeight
+    var from = opening(vw, vh), to = landing(vw, vh)
+    place(from, vw, vh)
     intro.classList.add('on')
     var t0 = performance.now() + HOLD_MS
     function frame(now) {
@@ -109,7 +107,7 @@
       // Zoom at a steady rate to the eye (scale grows geometrically) and pan in step with it.
       var s = from.s * Math.pow(to.s / from.s, ease(t))
       var w = (1 / s - 1 / to.s) / (1 / from.s - 1 / to.s)
-      place({ s: s, cx: to.cx + (from.cx - to.cx) * w, cy: to.cy + (from.cy - to.cy) * w })
+      place({ s: s, cx: to.cx + (from.cx - to.cx) * w, cy: to.cy + (from.cy - to.cy) * w }, vw, vh)
       intro.style.setProperty('--t', t)
       if (t < 1) raf = requestAnimationFrame(frame)
       else land()
@@ -125,5 +123,6 @@
 
   var ready = function (el) { return el.decode ? el.decode() : new Promise(function (ok, no) { el.onload = ok; el.onerror = no }) }
   var giveUp = setTimeout(finish, 4000)
+  timers.push(giveUp)
   Promise.all([ready(bay), ready(tam)]).then(function () { clearTimeout(giveUp); run() }, finish)
 })()
