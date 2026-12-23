@@ -100,7 +100,8 @@ def main():
 
     out = os.path.join(ROOT, "public", "bay.jpg")
     image = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
-    image.save(out, quality=72, optimize=True, progressive=True)
+    image.thumbnail((2600, 2600), Image.LANCZOS)
+    image.save(out, quality=66, optimize=True, progressive=True)
 
     m["bay"] = {
         "image": {"x": round(sx, 1), "y": round(sy, 1), "w": SIZE[0], "h": SIZE[1]},

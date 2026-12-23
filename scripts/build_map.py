@@ -103,7 +103,7 @@ def main():
 
     image = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
     image.thumbnail((2400, 2400), Image.LANCZOS)
-    image.save(os.path.join(ROOT, "public", "relief.jpg"), quality=80, optimize=True, progressive=True)
+    image.save(os.path.join(ROOT, "public", "relief.jpg"), quality=72, optimize=True, progressive=True)
 
     grid_h = round(GRID_W * dem.shape[0] / dem.shape[1])
     grid = np.asarray(Image.fromarray(np.clip(dem, 0, None).astype(np.float32)).resize((GRID_W, grid_h), Image.BOX))
