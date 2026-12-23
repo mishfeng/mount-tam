@@ -106,13 +106,13 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
           <meta property="og:image:height" content="630" />
           <meta property="og:image:alt" content="A shaded relief map of Mount Tamalpais with the webring drawn as a loop trail around the peak." />
           <meta name="twitter:card" content="summary_large_image" />
-          <meta name="theme-color" content="#0b0d0c" />
+          <meta name="theme-color" content="#ede5d5" />
           <link rel="icon" href="/favicon.ico" sizes="48x48" />
           <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
           <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
           <link rel="preconnect" href="https://fonts.googleapis.com" />
           <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
-          <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;900;1000&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+          <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900;1000&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
           <link rel="stylesheet" href="/app.css" />
           {/* Decide before first paint whether the opening zoom plays, so the page never flashes in first. */}
           <script dangerouslySetInnerHTML={{ __html: INTRO_GATE }} />
