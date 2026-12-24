@@ -152,6 +152,7 @@ body[data-p="0"] .widget,body[data-p="1"] #about>*,body[data-p="2"] #members>*,b
 .dock a.on{background:var(--fg);color:var(--paper)}
 .keys{position:fixed;right:calc(2rem + env(safe-area-inset-right));bottom:calc(2.1rem + env(safe-area-inset-bottom));z-index:10;color:var(--ink);text-shadow:0 1px 4px rgba(246,240,227,.95)}
 
+@media (max-height:560px){.list{overflow-y:auto}#rows{overflow:visible}}
 @media (hover:none),(max-width:900px){.cursor-only,.keys{display:none}}
 @media (max-width:760px){
   .hud{top:calc(1rem + env(safe-area-inset-top));left:calc(1rem + env(safe-area-inset-left));right:calc(1rem + env(safe-area-inset-right))}
