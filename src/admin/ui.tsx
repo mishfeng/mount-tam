@@ -9,6 +9,7 @@ const NAV = [
   { id: 'requests', href: '/admin/requests', label: 'Join requests' },
   { id: 'content', href: '/admin/content', label: 'Content' },
   { id: 'health', href: '/admin/health', label: 'Health' },
+  { id: 'analytics', href: '/admin/analytics', label: 'Analytics' },
 ]
 
 const pacific = new Intl.DateTimeFormat('en-US', {

@@ -94,3 +94,27 @@ iframe{width:100%;height:22rem;border:1.5px solid var(--line-strong);border-radi
 .panel h2{margin:0}
 textarea{line-height:1.5;resize:vertical}
 .savebar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;position:sticky;bottom:0;padding:.8rem 0;background:linear-gradient(to top,var(--bg) 70%,transparent)}
+
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.4rem;margin-bottom:1.2rem}
+.filters form{display:flex;align-items:end;gap:.5rem}
+.tabs{display:flex;flex-wrap:wrap;gap:.25rem;padding:.25rem;background:var(--paper);border:1.5px solid var(--line-strong);border-radius:999px}
+.tabs a{padding:.25rem .75rem;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:800;font-size:.92rem}
+.tabs a:hover{background:var(--paper-deep)}
+.tabs a[aria-current]{background:var(--blue);color:var(--paper)}
+.pick{width:auto}
+select{font:inherit;font-weight:700;color:var(--ink);background:#fbf7ee;border:1.5px solid var(--line-strong);border-radius:8px;padding:.35rem .6rem}
+.cards + .panel,.cards + form.panel{margin-top:1.2rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:0 1.2rem;align-items:start}
+.list ol{list-style:none;display:grid;gap:.3rem}
+.list li{display:flex;justify-content:space-between;gap:1rem;padding:.3rem .6rem;border-radius:6px;background:linear-gradient(to right,rgba(39,83,110,.16) var(--share),transparent var(--share))}
+.list li span{overflow-wrap:anywhere}
+.list li b{color:var(--fg);font-weight:900}
+.chart{display:flex;align-items:flex-end;gap:2px;height:9rem;border-bottom:1.5px solid var(--line-strong)}
+.chart span{flex:1;min-width:1px;height:max(2px,var(--h));background:var(--green);border-radius:3px 3px 0 0}
+.chart span:hover{background:var(--blue)}
+.axis{display:flex;justify-content:space-between}
+.map svg{display:block;width:100%;height:auto;background:#fbf7ee;border:1px solid var(--line);border-radius:10px}
+.map circle{fill:var(--brown);fill-opacity:.7;stroke:var(--paper);stroke-width:1}
+.search{display:flex;gap:.5rem;margin-bottom:1rem;max-width:32rem}
+.timeline li{align-items:baseline}
+.foot{margin-top:1.5rem;font-size:.9rem;max-width:none}

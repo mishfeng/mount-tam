@@ -4,6 +4,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { checkMemberHealth, partitionByHealth, type HealthReport } from '../health'
 import type { Member } from '../members'
 import { GitHubError, authorizeUrl, exchangeCode, getViewer, listHealthRuns, startHealthRun, type WorkflowRun } from './github'
+import { registerAnalytics } from './analytics'
 import { registerContent } from './content'
 import { registerManage } from './manage'
 import { SESSION_COOKIE, SESSION_SECONDS, STATE_COOKIE, openSession, randomToken, sameText, sealSession, type Session } from './session'
@@ -305,6 +306,7 @@ export function createAdmin(data: AdminData) {
 
   registerManage(admin, { repoOf, signedOutBy, failures })
   registerContent(admin, { repoOf, signedOutBy })
+  registerAnalytics(admin, { members: data.members })
 
   admin.notFound((c) => c.html(<Layout title="Not found"><p>Nothing here. <a href="/admin">Back to the dashboard</a></p></Layout>, 404))
 
