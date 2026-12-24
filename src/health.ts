@@ -15,7 +15,7 @@ function escapeRegExp(str: string): string {
 }
 
 /** Returns true when a member's homepage HTML appears to embed or link back to the ring. */
-export function hasWebringEmbed(html: string, slug: string): boolean {
+export function hasWebringEmbed(html: string, slug: string, _ringOrigin?: string): boolean {
   const s = escapeRegExp(slug)
   const patterns = [
     /data-webring\s*=\s*["']mount-tam["']/i,
@@ -25,10 +25,39 @@ export function hasWebringEmbed(html: string, slug: string): boolean {
   return patterns.some((re) => re.test(html))
 }
 
+const MAX_BODY_BYTES = 512 * 1024
+
+async function readCappedText(res: Response, maxBytes: number = MAX_BODY_BYTES): Promise<string> {
+  if (!res.body) return (await res.text()).slice(0, maxBytes)
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let total = 0
+  let out = ''
+  try {
+    while (total < maxBytes) {
+      const { done, value } = await reader.read()
+      if (done) break
+      const remaining = maxBytes - total
+      const chunk = value.byteLength > remaining ? value.subarray(0, remaining) : value
+      total += chunk.byteLength
+      out += decoder.decode(chunk, { stream: true })
+      if (total >= maxBytes) {
+        await reader.cancel()
+        break
+      }
+    }
+    out += decoder.decode()
+  } finally {
+    reader.releaseLock()
+  }
+  return out
+}
+
 /** Returns a short failure reason string, or null if the member's site passes. */
 export async function checkMemberHealth(
   member: Member,
   fetchFn: typeof fetch = fetch,
+  ringOrigin?: string,
 ): Promise<string | null> {
   try {
     const res = await fetchFn(member.url, {
@@ -37,8 +66,8 @@ export async function checkMemberHealth(
       signal: AbortSignal.timeout(10000),
     })
     if (!res.ok) return `HTTP ${res.status}`
-    const html = await res.text()
-    if (!hasWebringEmbed(html, member.slug)) return 'embed missing from site'
+    const html = await readCappedText(res)
+    if (!hasWebringEmbed(html, member.slug, ringOrigin)) return 'embed missing from site'
     return null
   } catch {
     return 'site unreachable'

@@ -36,6 +36,19 @@ describe('checkMemberHealth', () => {
     }
     expect(await checkMemberHealth(jane, offline as unknown as typeof fetch)).toBe('site unreachable')
   })
+
+  it('caps buffered response size to avoid unbounded memory use', async () => {
+    let chunksRead = 0
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunksRead++
+        controller.enqueue(new Uint8Array(128 * 1024).fill(65))
+      },
+    })
+    const oversized = async () => new Response(stream, { status: 200 })
+    expect(await checkMemberHealth(jane, oversized as unknown as typeof fetch)).toBe('embed missing from site')
+    expect(chunksRead).toBeLessThanOrEqual(5)
+  })
 })
 
 describe('partitionByHealth', () => {
