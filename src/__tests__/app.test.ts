@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import app, { createApp } from '../index'
 import ring from '../generated/ring.json'
 import { allowsFraming } from '../frame'
+import { partitionByHealth } from '../health'
 import { dailyRingOrder, type Member } from '../members'
 import { Page } from '../page'
 
-const members = dailyRingOrder(ring.members as Member[])
+const { alive } = partitionByHealth(ring.members as Member[], ring.health?.failures ?? {})
+const members = dailyRingOrder(alive)
 const get = (path: string) => app.request(`https://ring.test${path}`)
 
 describe('routes', () => {
@@ -75,11 +77,18 @@ describe('routes', () => {
   })
 
   it('next and prev walk the ring and wrap', async () => {
-    const first = members[0]
-    const last = members[members.length - 1]
-    expect((await get(`/next/${last.slug}`)).headers.get('location')).toBe(first.url)
-    expect((await get(`/prev/${first.slug}`)).headers.get('location')).toBe(last.url)
-    expect((await get(`/next/${first.slug}`)).headers.get('location')).toBe(members[1].url)
+    const fixture: Member[] = [
+      { slug: 'a', name: 'Alice', url: 'https://a.test' },
+      { slug: 'b', name: 'Bob', url: 'https://b.test' },
+      { slug: 'c', name: 'Carol', url: 'https://c.test' },
+    ]
+    const ordered = dailyRingOrder(fixture, '2026-12-23')
+    const testApp = createApp({ hikers: 3, members: fixture }, () => '2026-12-23')
+    const first = ordered[0]
+    const last = ordered[ordered.length - 1]
+    expect((await testApp.request(`https://ring.test/next/${last.slug}`)).headers.get('location')).toBe(first.url)
+    expect((await testApp.request(`https://ring.test/prev/${first.slug}`)).headers.get('location')).toBe(last.url)
+    expect((await testApp.request(`https://ring.test/next/${first.slug}`)).headers.get('location')).toBe(ordered[1].url)
   })
 
   it('sends unknown members home', async () => {
@@ -89,9 +98,15 @@ describe('routes', () => {
   })
 
   it('random picks a member other than the one you came from', async () => {
+    const fixture: Member[] = [
+      { slug: 'a', name: 'Alice', url: 'https://a.test' },
+      { slug: 'b', name: 'Bob', url: 'https://b.test' },
+      { slug: 'c', name: 'Carol', url: 'https://c.test' },
+    ]
+    const testApp = createApp({ hikers: 3, members: fixture }, () => '2026-12-23')
     for (let i = 0; i < 20; i++) {
-      const to = (await get(`/random?from=${members[0].slug}`)).headers.get('location')
-      expect(members.slice(1).map((x) => x.url)).toContain(to)
+      const to = (await testApp.request('https://ring.test/random?from=a')).headers.get('location')
+      expect(['https://b.test', 'https://c.test']).toContain(to)
     }
   })
 
