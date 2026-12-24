@@ -80,6 +80,7 @@ body[data-p="0"] .widget,body[data-p="1"] #about>*,body[data-p="2"] #members>*,b
 .card{max-width:44rem;max-height:100%;overflow-y:auto;padding:2.4rem 2.7rem}
 .card>span.mono{color:var(--blue);display:inline-block;padding-bottom:.35rem;border-bottom:1.5px solid var(--line)}
 .card h2{font-size:min(6.2vw,11.5svh);margin:1rem 0 1.5rem}
+.card h3{font-size:1.5rem;line-height:1;margin:1.6rem 0 .8rem}
 .card p{font-size:1.08rem;font-weight:600;line-height:1.68;color:var(--ink);margin-bottom:1rem}
 .card a{color:var(--blue);font-weight:800;text-decoration-thickness:2px;text-underline-offset:3px}
 .card a:hover{color:var(--brown)}
