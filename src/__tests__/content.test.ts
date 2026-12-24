@@ -43,6 +43,15 @@ describe('site content', () => {
     ])
   })
 
+  it('treats a heading line as a heading even without blank lines around it', () => {
+    expect(parseAbout('# One\nfirst\nstill first\n# Two\nsecond')).toEqual([
+      { type: 'heading', text: 'One' },
+      { type: 'paragraph', inline: [{ type: 'text', text: 'first still first' }] },
+      { type: 'heading', text: 'Two' },
+      { type: 'paragraph', inline: [{ type: 'text', text: 'second' }] },
+    ])
+  })
+
   it('keeps the sunrise email link exactly as it was', () => {
     expect(contactHref(FIXTURE.contact)).toBe('mailto:hello@wallacetang.com?subject=Let%27s%20go%20watch%20the%20sunrise!%20%F0%9F%8C%84')
   })

@@ -49,18 +49,24 @@ function parseInline(text: string): Inline[] {
   return out
 }
 
-/** Splits the About text into headings and paragraphs. */
+/** Splits the About text into headings and paragraphs. A "# " line is always a heading of its own. */
 export function parseAbout(text: string): Block[] {
-  return text
-    .replace(/\r\n/g, '\n')
-    .split(/\n\s*\n/)
-    .map((block) => block.trim())
-    .filter(Boolean)
-    .map((block) =>
-      block.startsWith('# ')
-        ? { type: 'heading', text: block.slice(2).trim() }
-        : { type: 'paragraph', inline: parseInline(block.replace(/\s*\n\s*/g, ' ')) },
-    )
+  const blocks: Block[] = []
+  let paragraph: string[] = []
+  const flush = () => {
+    if (paragraph.length) blocks.push({ type: 'paragraph', inline: parseInline(paragraph.join(' ')) })
+    paragraph = []
+  }
+  for (const raw of text.replace(/\r\n/g, '\n').split('\n')) {
+    const line = raw.trim()
+    if (!line) flush()
+    else if (line.startsWith('# ')) {
+      flush()
+      blocks.push({ type: 'heading', text: line.slice(2).trim() })
+    } else paragraph.push(line)
+  }
+  flush()
+  return blocks
 }
 
 export function contactHref(contact: SiteContent['contact']): string {
