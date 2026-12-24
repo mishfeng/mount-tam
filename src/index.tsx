@@ -124,6 +124,7 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
   app.post('/api/collect', async (c) => {
     const done = c.body(null, 204)
     try {
+      if (Number(c.req.header('content-length')) > 2000) return done
       const body = await c.req.text()
       if (body.length > 2000) return done
       const message = parseMessage(JSON.parse(body))
