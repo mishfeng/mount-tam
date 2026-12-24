@@ -300,6 +300,8 @@ export function registerManage(admin: Hono<any>, { repoOf, signedOutBy, failures
     raw: Raw | null
     problems: string[]
     checks: Awaited<ReturnType<typeof checkState>>
+    /** True when main already has a member file with this name. */
+    existing: boolean
     /** null when the site is up and shows the widget; otherwise why not. */
     site: string | null
   }
@@ -323,7 +325,7 @@ export function registerManage(admin: Hono<any>, { repoOf, signedOutBy, failures
     const problems = raw ? problemsFor(slug, raw, entries) : ['The member file is missing or is not valid JSON.']
     const member = raw && !memberProblems(slug, raw).length ? ({ slug, ...raw } as unknown as Member) : null
     const site = member ? await checkMemberHealth(member, fetch, c.env.RING_ORIGIN?.trim() || undefined) : 'not tested'
-    return { pull, slug, path, raw, problems, checks, site }
+    return { pull, slug, path, raw, problems, checks, site, existing: entries.some((e) => e.slug === slug) }
   }
 
   app.get('/requests', (c) =>
@@ -353,6 +355,7 @@ export function registerManage(admin: Hono<any>, { repoOf, signedOutBy, failures
                 </span>
               </header>
               <p class="pills">
+                {r.existing && <span class="pill wait">Changes an existing member</span>}
                 {r.problems.length ? <span class="pill bad">Details need fixing</span> : <span class="pill ok">Details valid</span>}
                 {r.checks === 'passed' ? <span class="pill ok">Checks passed</span>
                   : r.checks === 'failed' ? <span class="pill bad">Checks failed</span>
@@ -456,8 +459,10 @@ export function registerManage(admin: Hono<any>, { repoOf, signedOutBy, failures
           if (!(error instanceof GitHubError) || error.status === 401) throw error
           // Their branch does not accept edits from maintainers: add the file to main directly and credit them.
           const credit = pull.user ? `\n\nCo-authored-by: ${pull.user.login} <${pull.user.id}+${pull.user.login}@users.noreply.github.com>` : ''
-          const existing = entries.find((e) => e.slug === slug)
-          await putFile(token, repo, path, serialize(next), title + credit, { sha: existing?.sha })
+          if (entries.some((e) => e.slug === slug)) {
+            return back(c, `Nothing was approved: ${path} already exists on main and their branch does not accept your edits. Handle #${pull.number} on GitHub.`, false)
+          }
+          await putFile(token, repo, path, serialize(next), title + credit)
           await commentOnPull(token, repo, pull.number, 'Welcome to the ring! I added your site to `main` with a few small edits to your details, so I am closing this pull request.')
           await closePull(token, repo, pull.number)
           return back(c, `Added ${name} with your edits and closed #${pull.number}. The ring updates in about a minute.`)

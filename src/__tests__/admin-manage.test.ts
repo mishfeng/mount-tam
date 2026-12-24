@@ -223,6 +223,19 @@ describe('admin join requests', () => {
     expect(sent(writes()[3])).toEqual({ state: 'closed' })
   })
 
+  it('never overwrites an existing member from the main fallback', async () => {
+    const { writes } = github({
+      ...routes(alice),
+      [`GET ${API}/repos/owner/ring/pulls/7/files`]: () => json([{ filename: 'members/alice.json', status: 'added' }]),
+      [`GET ${API}/repos/carol/ring/contents/members/alice.json`]: () => json({ sha: 'blob-1', content: base64(fileText(alice)) }),
+      [`PUT ${API}/repos/carol/ring/contents/members/alice.json`]: () => json({ message: 'Not allowed' }, 403),
+    })
+    expect(await (await get('/admin/requests')).text()).toContain('Changes an existing member')
+    const res = await post('/admin/requests/7/approve', { head: 'head-1', name: 'Alice Two', url: 'https://alice.test' })
+    expect(res.headers.get('location')).toContain('already%20exists%20on%20main')
+    expect(writes()).toHaveLength(1)
+  })
+
   it('will not approve a request that changed after the page loaded, or invalid details', async () => {
     const { writes } = github(routes())
     const changed = await post('/admin/requests/7/approve', { head: 'head-0', ...carol })
