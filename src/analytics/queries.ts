@@ -50,7 +50,7 @@ export async function totals(db: D1Database, filter: Filter): Promise<Totals> {
     ),
     all<{ bots: number | null }>(db, 'SELECT SUM(count) AS bots FROM bots WHERE day >= ?', [dayOf(filter.since)]),
     filter.scope.type === 'site'
-      ? all<{ active: number | null }>(db, `SELECT AVG(active_ms) AS active FROM events WHERE kind = 'leave' AND ts >= ?`, [filter.since])
+      ? all<{ active: number | null }>(db, `SELECT AVG(longest) AS active FROM (SELECT MAX(active_ms) AS longest FROM events WHERE kind = 'leave' AND ts >= ? GROUP BY visitor, COALESCE(name, id))`, [filter.since])
       : Promise.resolve([{ active: null }]),
   ])
   return { views: counts[0]?.views ?? 0, visitors: counts[0]?.visitors ?? 0, visits: visits[0]?.visits ?? 0, bots: bots[0]?.bots ?? 0, activeMs: active[0]?.active ?? null }

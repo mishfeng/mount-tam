@@ -43,6 +43,8 @@
   });
 
   // Time counts only while the tab is visible.
+  // A view can report more than once (each time the tab is hidden); the id lets the totals keep the longest.
+  const view = Math.random().toString(36).slice(2, 10);
   let active = 0;
   let since = document.visibilityState === 'visible' ? Date.now() : 0;
   let reported = false;
@@ -51,7 +53,7 @@
     pause();
     if (reported || active < 1000) return;
     reported = true;
-    send({ t: 'leave', p: location.pathname, a: active });
+    send({ t: 'leave', n: view, p: location.pathname, a: active });
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') { since = Date.now(); reported = false; } else leave();
