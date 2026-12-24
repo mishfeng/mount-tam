@@ -200,8 +200,8 @@ export const Page = ({
                 <span class="mono">02 / About</span>
                 <h2 id="about-title" class="big">What is a <span class="out">webring?</span></h2>
                 <p>One of the earliest ways people found new corners of the web. Each site links to the next, forming a loop you can follow from person to person. No algorithm, no feed, no ads.</p>
-                <p>This one loops around Mount Tam, my favorite place in the Bay. I grew up in San Francisco and didn’t appreciate it until college. Since then I’ve brought up friends from Singapore, Canada and Ohio, and once 47 people at the same time.</p>
-                <p>Visiting, interning here, or just around? <a href="https://wallacetang.com">Hit me up</a> and I’ll take you. Not a big deal.</p>
+                <p>This one loops around Mount Tam, one of my favorite places in the Bay Area. Growing up in San Francisco, I didn’t appreciate it until college. Since then I’ve brought friends from all over to watch the sunrise, and once 47 people at the same time.</p>
+                <p>Visiting, interning here, or just around? I love meeting folks over a good hike, so <a href="mailto:hello@wallacetang.com?subject=Let%27s%20go%20watch%20the%20sunrise!%20%F0%9F%8C%84">hit me up</a> and I’ll take you!</p>
                 <p class="mono credit">Terrain: Mapzen Terrain Tiles, AWS Open Data</p>
               </div>
             </section>
