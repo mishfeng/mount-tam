@@ -31,8 +31,15 @@
     z: zone,
   });
 
-  window.addEventListener('hashchange', () => {
-    send({ t: 'event', n: 'panel:' + (location.hash.slice(1) || 'home'), p: location.pathname });
+  // The page switches panels without always changing the hash, so watch the panel itself.
+  // Starts after the page's own startup, which picks the first panel.
+  document.addEventListener('DOMContentLoaded', () => {
+    let panel = document.body.dataset.p;
+    new MutationObserver(() => {
+      if (document.body.dataset.p === panel) return;
+      panel = document.body.dataset.p;
+      send({ t: 'event', n: 'panel:' + (location.hash.slice(1) || 'home'), p: location.pathname });
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-p'] });
   });
 
   // Time counts only while the tab is visible.

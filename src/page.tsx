@@ -347,8 +347,9 @@ export const Page = ({
 
           <script id="data" type="application/json">{raw(JSON.stringify(data).replace(/</g, '\\u003c'))}</script>
           <script src="/intro.js" defer></script>
-          <script src="/app.js" defer></script>
+          {/* Before app.js, which removes ?ref= and ?utm_source= from the address. */}
           <script src="/track.js" defer></script>
+          <script src="/app.js" defer></script>
         </body>
       </html>
     </>
