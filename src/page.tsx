@@ -1,31 +1,22 @@
 import { raw } from 'hono/html'
+import { DEFAULT_CONTENT, linkHref, parseAbout, type Block, type SiteContent } from './content'
 import type { FailedMember } from './health'
 import map from './map.json'
 import { siteLabel, todayUtc, type Member } from './members'
 
 const REPO = 'https://github.com/wallacelhtang/mount-tam'
 
-export function joinPrUrl(dateKey: string = todayUtc()): string {
-  const template =
-    JSON.stringify(
-      {
-        name: 'Your Name',
-        url: 'https://you.com',
-        from: 'City, State or Province',
-        instagram: 'https://instagram.com/you',
-        x: 'https://x.com/you',
-        linkedin: 'https://linkedin.com/in/you',
-        joined: dateKey,
-      },
-      null,
-      2,
-    ) + '\n'
+export function joinPrUrl(dateKey: string = todayUtc(), example: SiteContent['join']['example'] = DEFAULT_CONTENT.join.example): string {
+  const template = JSON.stringify({ ...example, joined: dateKey }, null, 2) + '\n'
   const params = new URLSearchParams({
     filename: 'members/your-name.json',
     value: template,
   })
   return `${REPO}/new/main?${params.toString()}`
 }
+/** A value as it must be written between the quotes of a JSON string. */
+const inJson = (value: string) => JSON.stringify(value).slice(1, -1)
+
 const PAGES = ['Home', 'About', 'Members', 'Wander', 'Join']
 const PEAK_ICON = 'M2 78 L22 52 L31 58 L52 22 L60 30 L68 10 L76 26 L84 20 L100 50 L108 46 L118 78 Z'
 
@@ -119,6 +110,35 @@ const Map = ({ members }: { members: Member[] }) => {
   )
 }
 
+/** The About panel: the first heading is the panel title, with its last word outlined. */
+const About = ({ blocks, contact }: { blocks: Block[]; contact: SiteContent['contact'] }) => (
+  <>
+    {blocks.map((block, i) => {
+      if (block.type === 'heading') {
+        if (i > 0) return <h3 class="big">{block.text}</h3>
+        const cut = block.text.lastIndexOf(' ')
+        return (
+          <h2 id="about-title" class="big">
+            {cut > 0 && block.text.slice(0, cut + 1)}
+            <span class="out">{block.text.slice(cut + 1)}</span>
+          </h2>
+        )
+      }
+      return (
+        <p>
+          {block.inline.map((part) => {
+            if (part.type === 'bold') return <b>{part.text}</b>
+            if (part.type === 'text') return part.text
+            const href = linkHref(part.target, contact)
+            if (!href) return part.text
+            return href.startsWith('mailto:') ? <a href={href}>{part.text}</a> : <a href={href} target="_blank" rel="noopener noreferrer">{part.text}</a>
+          })}
+        </p>
+      )
+    })}
+  </>
+)
+
 const INTRO_GATE = `(function(){try{if((location.hash===''||location.hash==='#home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('intro')){document.documentElement.classList.add('intro');sessionStorage.setItem('intro','1')}}catch(e){}})()`
 
 export const Page = ({
@@ -127,12 +147,14 @@ export const Page = ({
   hikers,
   origin,
   dateKey = todayUtc(),
+  content = DEFAULT_CONTENT,
 }: {
   members: Member[]
   failed?: FailedMember[]
   hikers: number
   origin: string
   dateKey?: string
+  content?: SiteContent
 }) => {
   const data = {
     members: members.map((m) => ({ slug: m.slug, name: m.name, url: m.url, site: siteLabel(m.url), from: m.from ?? '', placeholder: m.placeholder === true })),
@@ -142,7 +164,8 @@ export const Page = ({
     peak: map.peak,
     bay: map.bay,
   }
-  const description = 'A small webring that loops around Mount Tam. Visiting the Bay? Come up with me.'
+  const { title, description } = content.site
+  const example = content.join.example
   return (
     <>
       {raw('<!doctype html>')}
@@ -150,9 +173,9 @@ export const Page = ({
         <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-          <title>Mount Tam Webring</title>
+          <title>{title}</title>
           <meta name="description" content={description} />
-          <meta property="og:title" content="Mount Tam Webring" />
+          <meta property="og:title" content={title} />
           <meta property="og:description" content={description} />
           <meta property="og:type" content="website" />
           <meta property="og:url" content={`${origin}/`} />
@@ -176,7 +199,7 @@ export const Page = ({
           <Map members={members} />
 
           <header class="hud mono">
-            <a class="brand" href="#home"><Peak />Mount Tam Webring</a>
+            <a class="brand" href="#home"><Peak />{title}</a>
             <span class="readouts">
               <span class="cursor-only" id="ll">37.9291° N 122.5778° W</span>
               <span class="cursor-only">Elev <b id="el">2,571</b> ft</span>
@@ -198,11 +221,7 @@ export const Page = ({
             <section class="page" id="about" aria-labelledby="about-title" inert>
               <div class="glass card">
                 <span class="mono">02 / About</span>
-                <h2 id="about-title" class="big">What’s a <span class="out">webring?</span></h2>
-                <p>It’s one of the earliest ways people found new corners of the internet. Each site links to the next, forming a loop you can follow from person to person with no algorithms, feeds, or ads.</p>
-                <h3 class="big">Why Mount Tam?</h3>
-                <p>I was born and raised in San Francisco, and it still took me until college to appreciate the abundance of nature across the bridge. I’ve been making up for it ever since, bringing folks from all over out of bed to see it. Even brought 47 people up all in one morning. It’s hard to stay strangers with people that love early mornings and adventures.</p>
-                <p>If you ever find yourself in the Bay, <a href="mailto:hello@wallacetang.com?subject=Let%27s%20go%20watch%20the%20sunrise!%20%F0%9F%8C%84">send me a note</a> and I’ll take you up!</p>
+                <About blocks={parseAbout(content.about)} contact={content.contact} />
                 <p class="mono credit">Terrain: Mapzen Terrain Tiles, AWS Open Data</p>
               </div>
             </section>
@@ -300,15 +319,15 @@ export const Page = ({
               <div class="term glass">
                 <div class="bar"><span class="dots"><i></i><i></i><i></i></span>join the ring</div>
                 <pre>
-                  <i># 1. add the iframe embed (or embed.js) to your site</i>{'\n'}
+                  <i># 1. {content.join.steps[0]}</i>{'\n'}
                   {`<iframe src="${origin}/embed/`}<em>you</em>{'" title="Mount Tam Webring" width="100%" height="84" frameborder="0"></iframe>'}{'\n\n'}
-                  <i># 2. create your member file (socials &amp; embed colors optional)</i>{'\n'}
+                  <i># 2. {content.join.steps[1]}</i>{'\n'}
                   <u>$</u> cat members/<em>you</em>.json{'\n'}
-                  {'{ "name": "'}<em>Your Name</em>{'", "url": "'}<em>https://you.com</em>{'", "from": "'}<em>City, State or Province</em>{'", "instagram": "'}<em>https://instagram.com/you</em>{'", "x": "'}<em>https://x.com/you</em>{'", "linkedin": "'}<em>https://linkedin.com/in/you</em>{'" }'}{'\n\n'}
-                  <i># 3. open a pull request in one click below</i>
+                  {'{ "name": "'}<em>{inJson(example.name)}</em>{'", "url": "'}<em>{inJson(example.url)}</em>{'", "from": "'}<em>{inJson(example.from)}</em>{'", "instagram": "'}<em>{inJson(example.instagram)}</em>{'", "x": "'}<em>{inJson(example.x)}</em>{'", "linkedin": "'}<em>{inJson(example.linkedin)}</em>{'" }'}{'\n\n'}
+                  <i># 3. {content.join.steps[2]}</i>
                 </pre>
                 <div class="go">
-                  <a class="btn solid" href={joinPrUrl(dateKey)} target="_blank" rel="noopener">Create PR on GitHub →</a>
+                  <a class="btn solid" href={joinPrUrl(dateKey, example)} target="_blank" rel="noopener">Create PR on GitHub →</a>
                   <a class="btn ghost" href={`${REPO}#join-the-ring`} target="_blank" rel="noopener">Docs</a>
                 </div>
               </div>

@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import ring from './generated/ring.json'
 import { createAdmin, type AdminEnv } from './admin'
+import type { SiteContent } from './content'
 import { EmbedPage } from './embed'
 import { allowsFraming } from './frame'
 import { partitionByHealth, type HealthReport } from './health'
@@ -12,6 +13,7 @@ export interface RingData {
   hikers: number
   members: Member[]
   health?: HealthReport
+  content?: SiteContent
 }
 
 export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
@@ -33,6 +35,7 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
         hikers={data.hikers}
         origin={new URL(c.req.url).origin}
         dateKey={getDateKey()}
+        content={data.content}
       />,
     )
   })

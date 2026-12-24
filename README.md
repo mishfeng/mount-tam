@@ -68,7 +68,7 @@ Anyone can join. It takes one file and one pull request — [create a pull reque
 
 An automated daily GitHub Action (`.github/workflows/healthcheck.yml`) runs `npm run healthcheck` to verify each member's site is reachable and embeds the webring. Sites that fail are recorded in `health.json`, temporarily excluded from the live ring and `/random`, and listed under "Healthcheck failures" in the Members directory until they pass again.
 
-It's a [Hono](https://hono.dev) app on Cloudflare Workers. The files in `members/` are checked and bundled into the Worker at build time, so there is no database: merging a pull request and deploying is the whole update. The hiker count lives in `ring.json`.
+It's a [Hono](https://hono.dev) app on Cloudflare Workers. The files in `members/` are checked and bundled into the Worker at build time, so there is no database: merging a pull request and deploying is the whole update. The hiker count lives in `ring.json`, and the page's words and the script widget's defaults live in `content.json`. `npm run build` checks `content.json` and writes the widget defaults into `public/embed.js`, so commit both when you change them by hand.
 
 The map is real terrain. `scripts/build_map.py` builds `public/relief.jpg` and `public/elev.bin` from the [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data; rerun it only to change the map's framing. `scripts/build_bay.py` builds `public/bay.jpg`, the wide Bay Area view the opening zoom starts from; rerun it after `build_map.py`. `scripts/build_og.py` draws the link-preview image (`public/og.jpg`) and the raster favicons from that map; rerun it after changing the map.
 
@@ -89,6 +89,7 @@ npm run healthcheck # check member sites and update health.json
 
 - **Members**: edit a member's details, pause them (`"paused": true` in their file keeps them out of the ring and the public directory), or remove them.
 - **Join requests**: open pull requests that add one member file, with their validation, checks and whether the widget is on the site yet. Tidy the details, then approve (merge) or reject (comment and close).
+- **Content**: the site title and share description, the hiker count, the About text, the contact email and subject, the Join panel's steps and example values, and the script widget's default size, colors and timing.
 - **Health**: who is failing the healthcheck, why and since when; test every site on the spot or start a healthcheck run.
 
 Nothing is stored outside the repository: every change is a commit or pull-request action on GitHub made as the signed-in owner, and the ring redeploys from `main` about a minute later. Only one GitHub account can sign in: the one whose numeric id is `ADMIN_GITHUB_ID` in `wrangler.toml`.

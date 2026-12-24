@@ -16,10 +16,15 @@
   if (!script || !script.src) return;
   const BASE = new URL(script.src).origin;
 
-  const RING_NAME = 'Mount Tam Webring';
-  // Timing matches the CSS timeline below; change them together.
-  const SEQUENCE_MS = 6000; // fog + sunrise, start to finish
-  const HOLD_MS = 1200;     // sun stays up this long after the sequence if the pointer already left
+  /* widget-defaults:start (written by `npm run build` from content.json; change them there or in /admin/content) */
+  const DEFAULTS = {"ringName":"Mount Tam Webring","size":"1rem","color":"","accent":"","fog":"","sequenceSeconds":6,"holdSeconds":1.2};
+  /* widget-defaults:end */
+
+  const RING_NAME = DEFAULTS.ringName;
+  // The CSS timeline below is drawn for 6 s; SPEED stretches or shrinks it to the chosen length.
+  const SPEED = DEFAULTS.sequenceSeconds / 6;
+  const SEQUENCE_MS = DEFAULTS.sequenceSeconds * 1000; // fog + sunrise, start to finish
+  const HOLD_MS = DEFAULTS.holdSeconds * 1000; // sun stays up this long after the sequence if the pointer already left
   const LEAVE_MS = 400;     // delay before sinking when the pointer leaves after the sequence
   const SINK_MS = 810;      // .65 s sink + .16 s stagger
 
@@ -32,19 +37,19 @@
   const NEXT = 'M9.5 5.5 16 12l-6.5 6.5';
 
   const CSS = `
-:host{display:block;line-height:0;color:var(--webring-color,currentColor);--s:calc(var(--webring-size,1rem)*2.5)}
+:host{display:block;line-height:0;color:var(--webring-color,${DEFAULTS.color || 'currentColor'});--s:calc(var(--webring-size,${DEFAULTS.size})*2.5);--k:${SPEED}}
 :host([hidden]){display:none}
 nav{display:flex;align-items:center;justify-content:center;gap:calc(var(--s)*.1)}
 a{display:inline-flex;align-items:center;justify-content:center;color:inherit;border-radius:calc(var(--s)*.18);-webkit-tap-highlight-color:transparent}
 a:focus{outline:none}
 a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .arrow{transition:color .2s ease}
-.arrow:hover{color:var(--webring-accent,inherit)}
+.arrow:hover{color:var(--webring-accent,${DEFAULTS.accent || 'inherit'})}
 .arrow{width:calc(var(--s)*.9);height:calc(var(--s)*.9);transform:translateY(calc(var(--s)*.17))}
 .arrow svg{width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .mark{display:block;height:var(--s);width:calc(var(--s)*1.406)}
 .mtn{fill:currentColor}
-.fog path{fill:none;stroke:var(--webring-fog,var(--fog-auto,#fff));stroke-width:4.2px;stroke-linecap:round;opacity:0}
+.fog path{fill:none;stroke:var(--webring-fog,${DEFAULTS.fog || 'var(--fog-auto,#fff)'});stroke-width:4.2px;stroke-linecap:round;opacity:0}
 .p{transform:translateY(72px)}
 [data-state=up] .p{transform:none}
 @keyframes mt-fa{0.00%{transform:translateX(-74px);opacity:0;stroke-width:4.2px;animation-timing-function:cubic-bezier(.2,.7,.3,1)}9.13%{opacity:1}30.43%{transform:translateX(0);animation-timing-function:linear}63.04%{transform:translateX(4px);opacity:1;stroke-width:4.2px;animation-timing-function:cubic-bezier(.45,0,.6,1)}100.00%{transform:translateX(18px);opacity:0;stroke-width:1.4px}}
@@ -52,14 +57,14 @@ a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @keyframes mt-fb{0.00%{transform:translateX(86px);opacity:0;stroke-width:4.2px;animation-timing-function:cubic-bezier(.2,.7,.3,1)}9.55%{opacity:1}31.82%{transform:translateX(0);animation-timing-function:linear}61.36%{transform:translateX(-4px);opacity:1;stroke-width:4.2px;animation-timing-function:cubic-bezier(.45,0,.6,1)}100.00%{transform:translateX(-18px);opacity:0;stroke-width:1.4px}}
 @keyframes mt-rise{from{transform:translateY(72px)}to{transform:translateY(0)}}
 @keyframes mt-sink{from{transform:translateY(0)}to{transform:translateY(72px)}}
-[data-state=play] .fa{animation:mt-fa 4.6s linear 0s both}
-[data-state=play] .fc{animation:mt-fc 5.02s linear 0.18s both}
-[data-state=play] .fb{animation:mt-fb 4.4s linear 0.5s both}
-[data-state=play] .p0{animation:mt-rise 2.2s cubic-bezier(.22,1.12,.38,1) 3.00s both}
-[data-state=play] .p1{animation:mt-rise 2.2s cubic-bezier(.22,1.12,.38,1) 3.20s both}
-[data-state=play] .p2{animation:mt-rise 2.2s cubic-bezier(.22,1.12,.38,1) 3.40s both}
-[data-state=play] .p3{animation:mt-rise 2.2s cubic-bezier(.22,1.12,.38,1) 3.60s both}
-[data-state=play] .p4{animation:mt-rise 2.2s cubic-bezier(.22,1.12,.38,1) 3.80s both}
+[data-state=play] .fa{animation:mt-fa calc(4.6s*var(--k)) linear calc(0s*var(--k)) both}
+[data-state=play] .fc{animation:mt-fc calc(5.02s*var(--k)) linear calc(0.18s*var(--k)) both}
+[data-state=play] .fb{animation:mt-fb calc(4.4s*var(--k)) linear calc(0.5s*var(--k)) both}
+[data-state=play] .p0{animation:mt-rise calc(2.2s*var(--k)) cubic-bezier(.22,1.12,.38,1) calc(3.00s*var(--k)) both}
+[data-state=play] .p1{animation:mt-rise calc(2.2s*var(--k)) cubic-bezier(.22,1.12,.38,1) calc(3.20s*var(--k)) both}
+[data-state=play] .p2{animation:mt-rise calc(2.2s*var(--k)) cubic-bezier(.22,1.12,.38,1) calc(3.40s*var(--k)) both}
+[data-state=play] .p3{animation:mt-rise calc(2.2s*var(--k)) cubic-bezier(.22,1.12,.38,1) calc(3.60s*var(--k)) both}
+[data-state=play] .p4{animation:mt-rise calc(2.2s*var(--k)) cubic-bezier(.22,1.12,.38,1) calc(3.80s*var(--k)) both}
 [data-state=sink] .p0{animation:mt-sink .65s cubic-bezier(.55,0,.8,.35) 0.16s both}
 [data-state=sink] .p1{animation:mt-sink .65s cubic-bezier(.55,0,.8,.35) 0.12s both}
 [data-state=sink] .p2{animation:mt-sink .65s cubic-bezier(.55,0,.8,.35) 0.08s both}
