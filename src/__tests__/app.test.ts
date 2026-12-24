@@ -42,6 +42,36 @@ describe('routes', () => {
     expect(html).not.toContain('class="row"')
   })
 
+  it('renders optional social links for members in the directory', async () => {
+    const html = await Page({
+      members: [
+        {
+          slug: 'jane-doe',
+          name: 'Jane Doe',
+          url: 'https://jane.com',
+          from: 'Oakland',
+          instagram: 'https://instagram.com/jane',
+          x: 'https://x.com/jane',
+          linkedin: 'https://linkedin.com/in/jane',
+        },
+        {
+          slug: 'john-doe',
+          name: 'John Doe',
+          url: 'https://john.com',
+        },
+      ],
+      hikers: 2,
+      origin: 'https://ring.test',
+    }).toString()
+    expect(html).toContain('href="https://instagram.com/jane"')
+    expect(html).toContain('aria-label="Jane Doe on Instagram"')
+    expect(html).toContain('href="https://x.com/jane"')
+    expect(html).toContain('aria-label="Jane Doe on X"')
+    expect(html).toContain('href="https://linkedin.com/in/jane"')
+    expect(html).toContain('aria-label="Jane Doe on LinkedIn"')
+    expect(html).toContain('class="mono dash"')
+  })
+
   it('next and prev walk the ring and wrap', async () => {
     const first = members[0]
     const last = members[members.length - 1]

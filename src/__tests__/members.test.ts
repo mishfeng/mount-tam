@@ -15,6 +15,22 @@ describe('memberProblems', () => {
     expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', joined: '2026-12-110' })).toHaveLength(1)
     expect(memberProblems('jane', [])).toHaveLength(1)
   })
+  it('accepts valid social profile URLs and rejects invalid ones', () => {
+    expect(
+      memberProblems('jane-doe', {
+        name: 'Jane',
+        url: 'https://jane.com',
+        instagram: 'https://instagram.com/jane',
+        x: 'https://x.com/jane',
+        linkedin: 'https://www.linkedin.com/in/jane/',
+      }),
+    ).toEqual([])
+    expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', x: 'https://twitter.com/jane' })).toEqual([])
+    expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', instagram: 'http://instagram.com/jane' })).toHaveLength(1)
+    expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', instagram: 'https://instagram.com/' })).toHaveLength(1)
+    expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', x: 'https://example.com/jane' })).toHaveLength(1)
+    expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', linkedin: 'linkedin.com/in/jane' })).toHaveLength(1)
+  })
 })
 
 describe('ring', () => {

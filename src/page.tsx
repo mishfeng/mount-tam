@@ -36,6 +36,26 @@ const Peak = () => (
   </svg>
 )
 
+const InstagramIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+    <circle cx="12" cy="12" r="4.5" />
+    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+  </svg>
+)
+
+const XIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+)
+
+const LinkedInIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+  </svg>
+)
+
 const Map = ({ members }: { members: Member[] }) => {
   const points = stops(members.length)
   const d = loopPath(points)
@@ -156,14 +176,43 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
                 <span class="mono">03 / Members</span>
                 <h2 id="members-title" class="big">On the <span class="out">trail</span></h2>
                 <label class="search"><span class="sr">Search members</span><input id="q" placeholder="search members" autocomplete="off" /></label>
+                <div class="rows-head mono" aria-hidden="true">
+                  <span>Name</span>
+                  <span>From</span>
+                  <span>Site</span>
+                  <span>Links</span>
+                </div>
                 <div id="rows">
-                  {members.map((m, i) => (
-                    <button class="row" data-i={i}>
-                      <span class="mono">{String(i + 1).padStart(2, '0')}</span>
-                      <span><b>{m.name}</b><small>{siteLabel(m.url)}</small></span>
-                      <span class="mono">{m.from}</span>
-                    </button>
-                  ))}
+                  {members.map((m, i) => {
+                    const hasSocials = Boolean(m.instagram || m.x || m.linkedin)
+                    return (
+                      <div class="row" data-i={i}>
+                        <button type="button" class="row-open">
+                          <span class="name">{m.name}</span>
+                          <span class="from mono">{m.from || '—'}</span>
+                          <span class="site mono">{siteLabel(m.url)}</span>
+                        </button>
+                        <span class="socials">
+                          {m.instagram && (
+                            <a href={m.instagram} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on Instagram`} title="Instagram">
+                              <InstagramIcon />
+                            </a>
+                          )}
+                          {m.x && (
+                            <a href={m.x} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on X`} title="X">
+                              <XIcon />
+                            </a>
+                          )}
+                          {m.linkedin && (
+                            <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`} title="LinkedIn">
+                              <LinkedInIcon />
+                            </a>
+                          )}
+                          {!hasSocials && <span class="mono dash" aria-hidden="true">—</span>}
+                        </span>
+                      </div>
+                    )
+                  })}
                 </div>
                 <p class="mono" id="none" role="status">{members.length ? '' : 'No members yet.'}</p>
               </div>
@@ -205,9 +254,9 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
                   <i># 1. add the widget to the bottom of your site</i>{'\n'}
                   {'<div data-webring="mount-tam" data-member="'}<em>you</em>{'"></div>'}{'\n'}
                   {`<script src="${origin}/embed.js" defer></script>`}{'\n\n'}
-                  <i># 2. create your member file</i>{'\n'}
+                  <i># 2. create your member file (socials are optional)</i>{'\n'}
                   <u>$</u> cat members/<em>you</em>.json{'\n'}
-                  {'{ "name": "'}<em>Your Name</em>{'", "url": "'}<em>https://you.com</em>{'", "from": "'}<em>Somewhere</em>{'" }'}{'\n\n'}
+                  {'{ "name": "'}<em>Your Name</em>{'", "url": "'}<em>https://you.com</em>{'", "from": "'}<em>Somewhere</em>{'", "instagram": "'}<em>https://instagram.com/you</em>{'", "x": "'}<em>https://x.com/you</em>{'", "linkedin": "'}<em>https://linkedin.com/in/you</em>{'" }'}{'\n\n'}
                   <i># 3. open a pull request</i>{'\n'}
                   <u>$</u> gh pr create --title "add <em>you</em>"
                 </pre>

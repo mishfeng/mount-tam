@@ -22,11 +22,14 @@ Anyone can join. It takes one file and one pull request.
      "name": "Your Name",
      "url": "https://you.com",
      "from": "Somewhere",
+     "instagram": "https://instagram.com/you",
+     "x": "https://x.com/you",
+     "linkedin": "https://linkedin.com/in/you",
      "joined": "2026-12-16"
    }
    ```
 
-   `name` and `url` (https) are required. `from` is wherever you want to say you're from. `joined` is today's date and sets your place in the ring.
+   `name` and `url` (https) are required. `from` is wherever you want to say you're from. `instagram`, `x` (accepts `x.com` or `twitter.com`), and `linkedin` are optional `https://` profile links shown as icons in the Members directory. `joined` is today's date and sets your place in the ring.
 
 3. **Open a pull request.** A check confirms the file is valid. Once it's merged you're on the map.
 

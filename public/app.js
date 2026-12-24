@@ -101,6 +101,7 @@
   // Member rows and map pins light up together and open the member in Wander.
   rows.forEach(function (row, i) {
     var pin = pins[i]
+    var open = (row.querySelector && row.querySelector('.row-open')) || row
     var stops = [row, pin]
     var hovered = new Set()
     var focused = false
@@ -114,8 +115,9 @@
     stops.forEach(function (el) {
       el.addEventListener('mouseenter', function () { hovered.add(el); hot() })
       el.addEventListener('mouseleave', function () { hovered.delete(el); hot() })
-      el.addEventListener('click', function () { cur = i; go(3, el === row) })
     })
+    open.addEventListener('click', function () { cur = i; go(3, true) })
+    pin.addEventListener('click', function () { cur = i; go(3, false) })
   })
 
   $('#q').addEventListener('input', function (e) {
