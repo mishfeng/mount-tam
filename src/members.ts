@@ -29,6 +29,8 @@ export interface Member {
   joined?: string
   /** Stand-in entry to delete once real members join. */
   placeholder?: boolean
+  /** Kept out of the ring and the public directory until the owner resumes them. */
+  paused?: boolean
 }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -36,7 +38,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const COLOR = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})|transparent)$/i
 const FONT_STACK = /^[A-Za-z0-9 ,"'_-]+$/
 const FONT_SIZE = /^\d+(?:\.\d+)?(?:px|rem|em|%)$/
-const FIELDS = ['name', 'url', 'from', 'instagram', 'x', 'linkedin', 'embed', 'joined', 'placeholder']
+const FIELDS = ['name', 'url', 'from', 'instagram', 'x', 'linkedin', 'embed', 'joined', 'placeholder', 'paused']
 const EMBED_FIELDS = ['colors', 'stylesheets', 'font_stack', 'font_size']
 const EMBED_COLOR_FIELDS = ['border', 'text', 'links', 'on_links', 'background']
 interface SocialRule {
@@ -92,6 +94,7 @@ export function memberProblems(slug: string, raw: unknown): string[] {
   if (m.embed !== undefined) problems.push(...embedProblems(m.embed))
   if (m.joined !== undefined && (typeof m.joined !== 'string' || !DATE.test(m.joined) || Number.isNaN(Date.parse(m.joined)))) problems.push('"joined" must be a date like 2026-12-16.')
   if (m.placeholder !== undefined && typeof m.placeholder !== 'boolean') problems.push('"placeholder" must be true or false.')
+  if (m.paused !== undefined && typeof m.paused !== 'boolean') problems.push('"paused" must be true or false.')
   return problems
 }
 

@@ -4,6 +4,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { checkMemberHealth, partitionByHealth, type HealthReport } from '../health'
 import type { Member } from '../members'
 import { GitHubError, authorizeUrl, exchangeCode, getViewer, listHealthRuns, startHealthRun, type WorkflowRun } from './github'
+import { registerManage } from './manage'
 import { SESSION_COOKIE, SESSION_SECONDS, STATE_COOKIE, openSession, randomToken, sameText, sealSession, type Session } from './session'
 import { Layout, Notice, RunStatus, when } from './ui'
 
@@ -44,7 +45,8 @@ function configured(env: AdminEnv): env is Required<Pick<AdminEnv, 'GITHUB_CLIEN
 export function createAdmin(data: AdminData) {
   const failures = data.health?.failures ?? {}
   const since = data.health?.since ?? {}
-  const { alive, failed } = partitionByHealth(data.members, failures)
+  const listed = data.members.filter((m) => !m.paused)
+  const { alive, failed } = partitionByHealth(listed, failures)
   const admin = new Hono<Env>()
 
   admin.use('*', async (c, next) => {
@@ -154,7 +156,7 @@ export function createAdmin(data: AdminData) {
           <a class="card" href="/admin/health">
             <span class="label">In the ring</span>
             <b>{alive.length}</b>
-            <span class="sub">of {data.members.length} members</span>
+            <span class="sub">of {listed.length} members</span>
           </a>
           <a class={`card${failed.length ? ' bad' : ''}`} href="/admin/health">
             <span class="label">Failing checks</span>
@@ -212,7 +214,7 @@ export function createAdmin(data: AdminData) {
 
         <div class="bar">
           <p>
-            <b>{failed.length}</b> of <b>{data.members.length}</b> members failing.
+            <b>{failed.length}</b> of <b>{listed.length}</b> members failing.
             {data.health?.checkedAt ? <> Results last changed {when(data.health.checkedAt)}.</> : ' No check has changed the ring yet.'}
           </p>
           <div class="actions">
@@ -226,7 +228,7 @@ export function createAdmin(data: AdminData) {
         {wantsLive && (
           <Notice kind="info">
             “Right now” shows a test made from this page just now. It does not change the ring; use Re-run check for that.
-            {data.members.length > LIVE_CHECK_LIMIT && ` Only the first ${LIVE_CHECK_LIMIT} members were tested.`}
+            {listed.length > LIVE_CHECK_LIMIT && ` Only the first ${LIVE_CHECK_LIMIT} members were tested.`}
           </Notice>
         )}
 
@@ -259,7 +261,7 @@ export function createAdmin(data: AdminData) {
                   </tr>
                 )
               })}
-              {data.members.length === 0 && <tr><td colspan={wantsLive ? 5 : 4}>No members yet.</td></tr>}
+              {listed.length === 0 && <tr><td colspan={wantsLive ? 5 : 4}>No members yet.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -295,6 +297,8 @@ export function createAdmin(data: AdminData) {
       return c.redirect(`/admin/health?error=${encodeURIComponent(message)}`, 303)
     }
   })
+
+  registerManage(admin, { repoOf, signedOutBy, failures })
 
   admin.notFound((c) => c.html(<Layout title="Not found"><p>Nothing here. <a href="/admin">Back to the dashboard</a></p></Layout>, 404))
 
