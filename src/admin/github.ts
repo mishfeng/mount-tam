@@ -192,10 +192,17 @@ export const commentOnPull = (token: string, repo: string, number: number, body:
 export const closePull = (token: string, repo: string, number: number) =>
   api<unknown>(token, `/repos/${repo}/pulls/${number}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) })
 
-/** Writes several files to main in a single commit. Fails if main moved while it was being made. */
-export async function commitFiles(token: string, repo: string, files: { path: string; text: string }[], message: string): Promise<void> {
+/** The commit main points at right now. */
+export async function mainSha(token: string, repo: string): Promise<string> {
   const ref = await api<{ object: { sha: string } }>(token, `/repos/${repo}/git/ref/heads/main`)
-  const parent = ref.object.sha
+  return ref.object.sha
+}
+
+/**
+ * Writes several files to main in a single commit on top of `parent`, the commit the caller read
+ * them from. GitHub refuses the update if main has moved since, so a newer save is never undone.
+ */
+export async function commitFiles(token: string, repo: string, parent: string, files: { path: string; text: string }[], message: string): Promise<void> {
   const commit = await api<{ tree: { sha: string } }>(token, `/repos/${repo}/git/commits/${parent}`)
   const tree = await api<{ sha: string }>(token, `/repos/${repo}/git/trees`, {
     method: 'POST',
@@ -208,5 +215,5 @@ export async function commitFiles(token: string, repo: string, files: { path: st
     method: 'POST',
     body: JSON.stringify({ message, tree: tree.sha, parents: [parent] }),
   })
-  await api<unknown>(token, `/repos/${repo}/git/refs/heads/main`, { method: 'PATCH', body: JSON.stringify({ sha: next.sha }) })
+  await api<unknown>(token, `/repos/${repo}/git/refs/heads/main`, { method: 'PATCH', body: JSON.stringify({ sha: next.sha, force: false }) })
 }

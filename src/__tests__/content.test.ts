@@ -107,8 +107,9 @@ describe('admin content', () => {
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
   const file = (text: string, sha: string) => () => json({ sha, content: Buffer.from(text).toString('base64') })
 
-  function github() {
+  function github(over: Record<string, (body?: any) => Response> = {}) {
     const writes: { url: string; body: any }[] = []
+    const reads: string[] = []
     const routes: Record<string, (body?: any) => Response> = {
       [`GET ${API}/contents/content.json`]: file(serializeContent(FIXTURE), 'sha-content'),
       [`GET ${API}/contents/ring.json`]: file('{ "hikers": 112 }\n', 'sha-ring'),
@@ -118,15 +119,17 @@ describe('admin content', () => {
       [`POST ${API}/git/trees`]: () => json({ sha: 'tree-2' }),
       [`POST ${API}/git/commits`]: () => json({ sha: 'main-2' }),
       [`PATCH ${API}/git/refs/heads/main`]: () => json({}),
+      ...over,
     }
     vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
       const method = init?.method ?? 'GET'
       const key = Object.keys(routes).find((k) => `${method} ${String(input)}`.startsWith(k))
       if (!key) throw new Error(`Unexpected fetch: ${method} ${String(input)}`)
+      if (method === 'GET') reads.push(String(input))
       if (method !== 'GET') writes.push({ url: String(input), body: JSON.parse(String(init?.body)) })
       return routes[key]()
     })
-    return writes
+    return Object.assign(writes, { reads })
   }
 
   const formOf = (content: SiteContent, hikers: string, over: Record<string, string> = {}) => ({
@@ -171,7 +174,7 @@ describe('admin content', () => {
     expect(res.headers.get('location')).toContain('done=Saved')
     expect(writes[0].body.tree).toEqual([{ path: 'ring.json', mode: '100644', type: 'blob', content: '{ "hikers": 113 }\n' }])
     expect(writes[1].body).toEqual({ message: 'Update site content', tree: 'tree-2', parents: ['main-1'] })
-    expect(writes[2].body).toEqual({ sha: 'main-2' })
+    expect(writes[2].body).toEqual({ sha: 'main-2', force: false })
   })
 
   it('commits content and the rewritten widget together', async () => {
@@ -182,6 +185,14 @@ describe('admin content', () => {
     expect(tree.map((f) => f.path)).toEqual(['content.json', 'public/embed.js'])
     expect(JSON.parse(tree[0].content)).toEqual(next)
     expect(tree[1].content).toContain('"sequenceSeconds":8,')
+  })
+
+  it('reads and commits against one commit, and fails rather than overwrite a newer save', async () => {
+    const writes = github({ [`PATCH ${API}/git/refs/heads/main`]: () => json({ message: 'Update is not a fast forward' }, 422) })
+    const res = await post(formOf(FIXTURE, '113'))
+    expect(writes.reads.filter((u) => u.includes('/contents/')).every((u) => u.endsWith('?ref=main-1'))).toBe(true)
+    expect(writes[1].body.parents).toEqual(['main-1'])
+    expect(res.headers.get('location')).toContain('error=Nothing%20was%20saved%3A%20the%20repository%20changed')
   })
 
   it('shows problems, keeps what was typed and saves nothing', async () => {

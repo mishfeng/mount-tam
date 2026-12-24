@@ -2,7 +2,7 @@
 // Saving writes content.json, ring.json and public/embed.js to main in one commit.
 import type { Context, Hono } from 'hono'
 import { EXAMPLE_FIELDS, applyWidgetDefaults, contentProblems, serializeContent, type SiteContent } from '../content'
-import { GitHubError, commitFiles, getFile } from './github'
+import { GitHubError, commitFiles, getFile, mainSha } from './github'
 import type { Session } from './session'
 import { Layout, Notice } from './ui'
 
@@ -172,10 +172,10 @@ export function registerContent(admin: Hono<any>, { repoOf, signedOutBy }: Conte
     }
   }
 
-  /** The content and hiker count as they are on main right now. */
-  async function current(c: Ctx) {
+  /** The content and hiker count at a commit, or on main right now. */
+  async function current(c: Ctx, ref = 'main') {
     const token = c.get('session').token
-    const [contentFile, ringFile] = await Promise.all([getFile(token, repoOf(c), CONTENT_PATH, 'main'), getFile(token, repoOf(c), RING_PATH, 'main')])
+    const [contentFile, ringFile] = await Promise.all([getFile(token, repoOf(c), CONTENT_PATH, ref), getFile(token, repoOf(c), RING_PATH, ref)])
     if (!contentFile || !ringFile) throw new GitHubError(502, 'content.json or ring.json is missing on main.')
     let content: SiteContent
     let ring: { hikers?: unknown }
@@ -201,7 +201,10 @@ export function registerContent(admin: Hono<any>, { repoOf, signedOutBy }: Conte
       const token = c.get('session').token
       const repo = repoOf(c)
       const form = await c.req.parseBody()
-      const now = await current(c)
+      // Everything is read from, and committed on top of, this one commit. If main moves before
+      // the save lands, GitHub rejects it instead of letting it overwrite the newer change.
+      const parent = await mainSha(token, repo)
+      const now = await current(c, parent)
       if (form.content_sha !== now.contentFile.sha || form.ring_sha !== now.ringFile.sha) {
         return c.redirect('/admin/content?error=' + encodeURIComponent('Nothing was saved: the content changed on GitHub after this page loaded. Check it and try again.'), 303)
       }
@@ -214,13 +217,19 @@ export function registerContent(admin: Hono<any>, { repoOf, signedOutBy }: Conte
       if (contentText !== serializeContent(now.content)) files.push({ path: CONTENT_PATH, text: contentText })
       if (draft.hikers !== now.hikers) files.push({ path: RING_PATH, text: `{ "hikers": ${Number(draft.hikers)} }\n` })
       // The widget is a static file with its defaults written in, so it is updated in the same commit.
-      const embed = await getFile(token, repo, EMBED_PATH, 'main')
+      const embed = await getFile(token, repo, EMBED_PATH, parent)
       if (!embed) throw new GitHubError(502, `${EMBED_PATH} is missing on main.`)
       const embedText = applyWidgetDefaults(embed.text, draft.content)
       if (embedText !== embed.text) files.push({ path: EMBED_PATH, text: embedText })
 
       if (!files.length) return c.redirect('/admin/content?done=' + encodeURIComponent('Nothing changed, so nothing was saved.'), 303)
-      await commitFiles(token, repo, files, 'Update site content')
+      try {
+        await commitFiles(token, repo, parent, files, 'Update site content')
+      } catch (error) {
+        // 422: main moved while this save was being made.
+        if (!(error instanceof GitHubError) || error.status !== 422) throw error
+        return c.redirect('/admin/content?error=' + encodeURIComponent('Nothing was saved: the repository changed while saving. Check the content and try again.'), 303)
+      }
       return c.redirect('/admin/content?done=' + encodeURIComponent('Saved. The site updates in about a minute.'), 303)
     }),
   )
