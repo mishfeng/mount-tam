@@ -74,15 +74,36 @@ def main():
     shade = np.clip(math.sin(altitude) * np.cos(slope) + math.cos(altitude) * np.sin(slope) * np.cos(azimuth - aspect), 0, 1)
 
     land = smooth > SEA_LEVEL
-    v = 0.03 + 0.34 * shade ** 1.7 + 0.07 * np.clip(smooth / top, 0, 1)
-    rgb = np.stack([v * 150 + 8, v * 185 + 12, v * 165 + 10], -1)
-    rgb[~land] = (10, 18, 22)
+    elev_norm = np.clip(smooth / top, 0, 1)
+    # Vintage USGS / National Park editorial palette: warm parchment-sage lows,
+    # muted redwood/olive-pine slopes, sunlit warm sepia-green ridges.
+    s = shade ** 1.35
+    r = 112 + s * 106 + elev_norm * 18 - (1 - s) * 34
+    g = 128 + s * 98 + elev_norm * 8 - (1 - s) * 28
+    b = 102 + s * 84 - elev_norm * 8 - (1 - s) * 24
+    rgb = np.stack([r, g, b], -1)
+
+    # Subtle topographic contour lines from real elevation (60m minor, 300m index).
+    minor_step = 60.0
+    major_step = 300.0
+    m_idx = np.floor(smooth / minor_step)
+    minor_c = land & ((m_idx != np.roll(m_idx, 1, 0)) | (m_idx != np.roll(m_idx, 1, 1)))
+    M_idx = np.floor(smooth / major_step)
+    major_c = land & ((M_idx != np.roll(M_idx, 1, 0)) | (M_idx != np.roll(M_idx, 1, 1)))
+    rgb[minor_c] = rgb[minor_c] * 0.78 + np.array([92, 66, 44]) * 0.22
+    rgb[major_c] = rgb[major_c] * 0.58 + np.array([66, 46, 30]) * 0.42
+
+    # Vintage coastal marine-chart blue for the Pacific & Bay.
+    rgb[~land] = (176, 199, 211)
+    # Soft coastal water halo just offshore, then crisp slate-blue ink shoreline.
+    near_shore = (~land) & (~binary_erosion(~land, iterations=6))
+    rgb[near_shore] = rgb[near_shore] * 0.65 + np.array([148, 179, 196]) * 0.35
     shore = land & ~binary_erosion(land, iterations=2)
-    rgb[shore] = rgb[shore] * 0.4 + np.array([79, 127, 140]) * 0.6
+    rgb[shore] = rgb[shore] * 0.25 + np.array([48, 86, 110]) * 0.75
 
     image = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
     image.thumbnail((2400, 2400), Image.LANCZOS)
-    image.save(os.path.join(ROOT, "public", "relief.jpg"), quality=80, optimize=True, progressive=True)
+    image.save(os.path.join(ROOT, "public", "relief.jpg"), quality=72, optimize=True, progressive=True)
 
     grid_h = round(GRID_W * dem.shape[0] / dem.shape[1])
     grid = np.asarray(Image.fromarray(np.clip(dem, 0, None).astype(np.float32)).resize((GRID_W, grid_h), Image.BOX))

@@ -86,15 +86,22 @@ def main():
     # The Delta's farmed islands sit below sea level; without this they read as open water.
     delta_x = int((svg_xy(CENTER[0], DELTA_LON)[0] - sx) * unit)
     land[:, delta_x:] = True
-    v = 0.03 + 0.34 * shade ** 1.7 + 0.07 * np.clip(smooth / top, 0, 1)
-    rgb = np.stack([v * 150 + 8, v * 185 + 12, v * 165 + 10], -1)
-    rgb[~land] = (10, 18, 22)
+    elev_norm = np.clip(smooth / top, 0, 1)
+    s = shade ** 1.35
+    r = 112 + s * 106 + elev_norm * 18 - (1 - s) * 34
+    g = 128 + s * 98 + elev_norm * 8 - (1 - s) * 28
+    b = 102 + s * 84 - elev_norm * 8 - (1 - s) * 24
+    rgb = np.stack([r, g, b], -1)
+    rgb[~land] = (176, 199, 211)
+    near_shore = (~land) & (~binary_erosion(~land, iterations=3))
+    rgb[near_shore] = rgb[near_shore] * 0.65 + np.array([148, 179, 196]) * 0.35
     shore = land & ~binary_erosion(land, iterations=1)
-    rgb[shore] = rgb[shore] * 0.4 + np.array([79, 127, 140]) * 0.6
+    rgb[shore] = rgb[shore] * 0.25 + np.array([48, 86, 110]) * 0.75
 
     out = os.path.join(ROOT, "public", "bay.jpg")
     image = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
-    image.save(out, quality=72, optimize=True, progressive=True)
+    image.thumbnail((2600, 2600), Image.LANCZOS)
+    image.save(out, quality=66, optimize=True, progressive=True)
 
     m["bay"] = {
         "image": {"x": round(sx, 1), "y": round(sy, 1), "w": SIZE[0], "h": SIZE[1]},
