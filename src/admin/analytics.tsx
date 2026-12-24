@@ -200,7 +200,7 @@ export function registerAnalytics(admin: Hono<any>, { members }: { members: Memb
           </>
         )
       } else if (view.tab === 'sources') {
-        const [sources, tags, bots] = await Promise.all([breakdown(db, filter, 'source', 30), breakdown(db, filter, 'tag'), botRows(db, filter.since)])
+        const [sources, tags, bots] = await Promise.all([breakdown(db, filter, 'source', 500), breakdown(db, filter, 'tag'), botRows(db, filter.since)])
         const groups = new Map<string, Row>()
         for (const s of sources) {
           const key = sourceCategory(s.label)
@@ -209,8 +209,9 @@ export function registerAnalytics(admin: Hono<any>, { members }: { members: Memb
         }
         body = (
           <div class="grid">
-            <Bars title="Kind of source" rows={[...groups.values()].sort((a, b) => b.visitors - a.visitors)} />
-            <Bars title="Referring sites" rows={sources} />
+            {/* Views add up across sites; visitors would be counted once per site they came from. */}
+            <Bars title="Kind of source, by views" rows={[...groups.values()].sort((a, b) => b.views - a.views)} unit="views" />
+            <Bars title="Referring sites" rows={sources.slice(0, 30)} />
             <Bars title="Tagged links (?ref= or ?utm_source=)" rows={tags} />
             <Bars title="Bots, whole ring" rows={bots} unit="views" />
           </div>
