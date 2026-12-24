@@ -17,10 +17,31 @@ export interface Member {
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const FIELDS = ['name', 'url', 'from', 'instagram', 'x', 'linkedin', 'joined', 'placeholder']
-const SOCIAL_HOSTS: Record<'instagram' | 'x' | 'linkedin', { hosts: string[]; hint: string }> = {
-  instagram: { hosts: ['instagram.com', 'www.instagram.com'], hint: 'https://instagram.com/...' },
-  x: { hosts: ['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'], hint: 'https://x.com/...' },
-  linkedin: { hosts: ['linkedin.com', 'www.linkedin.com'], hint: 'https://linkedin.com/in/...' },
+interface SocialRule {
+  hosts: string[]
+  path: RegExp
+  reserved?: string[]
+  hint: string
+}
+
+const SOCIAL_RULES: Record<'instagram' | 'x' | 'linkedin', SocialRule> = {
+  instagram: {
+    hosts: ['instagram.com', 'www.instagram.com'],
+    path: /^\/([A-Za-z0-9._]{1,30})\/?$/,
+    reserved: ['p', 'reel', 'reels', 'explore', 'stories', 'accounts', 'direct', 'tv', 'about', 'legal', 'developer', 'developers'],
+    hint: 'https://instagram.com/...',
+  },
+  x: {
+    hosts: ['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'],
+    path: /^\/([A-Za-z0-9_]{1,15})\/?$/,
+    reserved: ['home', 'explore', 'notifications', 'messages', 'search', 'settings', 'compose', 'login', 'signup', 'i', 'intent', 'hashtag', 'tos', 'privacy'],
+    hint: 'https://x.com/...',
+  },
+  linkedin: {
+    hosts: ['linkedin.com', 'www.linkedin.com'],
+    path: /^\/in\/([^/]+)\/?$/,
+    hint: 'https://linkedin.com/in/...',
+  },
 }
 
 export function isValidSlug(slug: string): boolean {
@@ -40,10 +61,10 @@ export function memberProblems(slug: string, raw: unknown): string[] {
   if (typeof m.name !== 'string' || !m.name.trim() || m.name.length > 60) problems.push('"name" is required (60 characters at most).')
   if (typeof m.url !== 'string' || !isHttpsUrl(m.url)) problems.push('"url" is required and must start with https://.')
   if (m.from !== undefined && (typeof m.from !== 'string' || !m.from.trim() || m.from.length > 40)) problems.push('"from" must be text (40 characters at most).')
-  for (const [key, { hosts, hint }] of Object.entries(SOCIAL_HOSTS)) {
+  for (const [key, rule] of Object.entries(SOCIAL_RULES)) {
     const val = m[key]
-    if (val !== undefined && (typeof val !== 'string' || !isSocialUrl(val, hosts))) {
-      problems.push(`"${key}" must be a profile URL like ${hint}.`)
+    if (val !== undefined && (typeof val !== 'string' || !isSocialUrl(val, rule))) {
+      problems.push(`"${key}" must be a profile URL like ${rule.hint}.`)
     }
   }
   if (m.joined !== undefined && (typeof m.joined !== 'string' || !DATE.test(m.joined) || Number.isNaN(Date.parse(m.joined)))) problems.push('"joined" must be a date like 2026-12-16.')
@@ -59,11 +80,14 @@ export function isHttpsUrl(url: string): boolean {
   }
 }
 
-export function isSocialUrl(url: string, hosts: string[]): boolean {
+export function isSocialUrl(url: string, rule: SocialRule): boolean {
   if (!/^https:\/\//i.test(url)) return false
   try {
     const u = new URL(url)
-    return u.protocol === 'https:' && hosts.includes(u.hostname.toLowerCase()) && u.pathname.length > 1
+    if (u.protocol !== 'https:' || !rule.hosts.includes(u.hostname.toLowerCase())) return false
+    const match = rule.path.exec(u.pathname)
+    if (!match) return false
+    return !rule.reserved?.includes(match[1].toLowerCase())
   } catch {
     return false
   }
