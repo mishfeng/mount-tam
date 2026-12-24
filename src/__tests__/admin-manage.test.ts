@@ -262,6 +262,9 @@ describe('admin join requests', () => {
     expect(changed.headers.get('location')).toContain('error=Nothing%20was%20approved')
     const invalid = await post('/admin/requests/7/approve', { head: 'head-1', name: 'Carol', url: 'https://alice.test' })
     expect(invalid.status).toBe(422)
+    const html = await invalid.text()
+    expect(html).toContain('action="/admin/requests/7/approve"')
+    expect(html).toContain('value="https://alice.test"')
     expect(writes()).toHaveLength(0)
   })
 

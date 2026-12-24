@@ -308,6 +308,16 @@ export function registerManage(admin: Hono<any>, { repoOf, signedOutBy, failures
     site: string | null
   }
 
+  const ApproveForm = ({ session, number, head, raw, path }: { session: Session; number: number; head: string; raw: Raw; path: string }) => (
+    <form method="post" action={`/admin/requests/${number}/approve`}>
+      <input type="hidden" name="csrf" value={session.csrf} />
+      <input type="hidden" name="head" value={head} />
+      <Fields raw={raw} />
+      <p class="muted">File: <code>{path}</code>. Edits you make here are saved with the approval.</p>
+      <button class="button" type="submit">Approve and add to the ring</button>
+    </form>
+  )
+
   const MEMBER_PATH = /^members\/([a-z0-9-]+)\.json$/
 
   /** A join request is a pull request that adds or changes exactly one member file and nothing else. */
@@ -366,13 +376,7 @@ export function registerManage(admin: Hono<any>, { repoOf, signedOutBy, failures
                   : <span class="pill wait">{r.site === 'embed missing from site' ? 'Widget not on their site yet' : `Site: ${r.site}`}</span>}
               </p>
               <Problems problems={r.problems} />
-              <form method="post" action={`/admin/requests/${r.pull.number}/approve`}>
-                <input type="hidden" name="csrf" value={session.csrf} />
-                <input type="hidden" name="head" value={r.pull.head.sha} />
-                <Fields raw={r.raw ?? {}} />
-                <p class="muted">File: <code>{r.path}</code>. Edits you make here are saved with the approval.</p>
-                <button class="button" type="submit">Approve and add to the ring</button>
-              </form>
+              <ApproveForm session={session} number={r.pull.number} head={r.pull.head.sha} raw={r.raw ?? {}} path={r.path} />
               {isHttps(r.raw?.url) && (
                 <details>
                   <summary>Preview their site</summary>
@@ -439,6 +443,9 @@ export function registerManage(admin: Hono<any>, { repoOf, signedOutBy, failures
           <Layout title="Join requests" session={c.get('session')} current="requests">
             <Notice kind="error">#{pull.number} was not approved. Fix these and approve again:</Notice>
             <Problems problems={problems} />
+            <section class="panel request">
+              <ApproveForm session={c.get('session')} number={pull.number} head={pull.head.sha} raw={next} path={path} />
+            </section>
             <p><a href="/admin/requests">Back to join requests</a></p>
           </Layout>,
           422,
