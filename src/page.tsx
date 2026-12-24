@@ -1,8 +1,31 @@
 import { raw } from 'hono/html'
+import type { FailedMember } from './health'
 import map from './map.json'
-import { siteLabel, type Member } from './members'
+import { siteLabel, todayUtc, type Member } from './members'
 
 const REPO = 'https://github.com/wallacelhtang/mount-tam'
+
+export function joinPrUrl(dateKey: string = todayUtc()): string {
+  const template =
+    JSON.stringify(
+      {
+        name: 'Your Name',
+        url: 'https://you.com',
+        from: 'San Francisco, CA',
+        instagram: 'https://instagram.com/you',
+        x: 'https://x.com/you',
+        linkedin: 'https://linkedin.com/in/you',
+        joined: dateKey,
+      },
+      null,
+      2,
+    ) + '\n'
+  const params = new URLSearchParams({
+    filename: 'members/your-name.json',
+    value: template,
+  })
+  return `${REPO}/new/main?${params.toString()}`
+}
 const PAGES = ['Home', 'About', 'Members', 'Wander', 'Join']
 const PEAK_ICON = 'M2 78 L22 52 L31 58 L52 22 L60 30 L68 10 L76 26 L84 20 L100 50 L108 46 L118 78 Z'
 
@@ -98,7 +121,19 @@ const Map = ({ members }: { members: Member[] }) => {
 
 const INTRO_GATE = `(function(){try{if((location.hash===''||location.hash==='#home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('intro')){document.documentElement.classList.add('intro');sessionStorage.setItem('intro','1')}}catch(e){}})()`
 
-export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: number; origin: string }) => {
+export const Page = ({
+  members,
+  failed = [],
+  hikers,
+  origin,
+  dateKey = todayUtc(),
+}: {
+  members: Member[]
+  failed?: FailedMember[]
+  hikers: number
+  origin: string
+  dateKey?: string
+}) => {
   const data = {
     members: members.map((m) => ({ slug: m.slug, name: m.name, url: m.url, site: siteLabel(m.url), from: m.from ?? '', placeholder: m.placeholder === true })),
     image: map.image,
@@ -173,7 +208,7 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
 
             <section class="page" id="members" aria-labelledby="members-title" inert>
               <div class="glass list">
-                <span class="mono">03 / Members</span>
+                <span class="mono">03 / Members · shuffles daily</span>
                 <h2 id="members-title" class="big">On the <span class="out">trail</span></h2>
                 <label class="search"><span class="sr">Search members</span><input id="q" placeholder="search members" autocomplete="off" /></label>
                 <div class="rows-head mono" aria-hidden="true">
@@ -215,6 +250,19 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
                   })}
                 </div>
                 <p class="mono" id="none" role="status">{members.length ? '' : 'No members yet.'}</p>
+                {failed.length > 0 && (
+                  <div class="failures" id="failures">
+                    <p class="mono failures-head">Healthcheck failures (hidden from ring)</p>
+                    <div class="failures-list">
+                      {failed.map(({ member, reason }) => (
+                        <div class="failure-row mono">
+                          <a href={member.url} target="_blank" rel="noopener noreferrer">{member.name}</a>
+                          <span class="reason">{reason}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </section>
 
@@ -251,16 +299,17 @@ export const Page = ({ members, hikers, origin }: { members: Member[]; hikers: n
               <div class="term glass">
                 <div class="bar"><span class="dots"><i></i><i></i><i></i></span>join the ring</div>
                 <pre>
-                  <i># 1. add the widget to the bottom of your site</i>{'\n'}
-                  {'<div data-webring="mount-tam" data-member="'}<em>you</em>{'"></div>'}{'\n'}
-                  {`<script src="${origin}/embed.js" defer></script>`}{'\n\n'}
-                  <i># 2. create your member file (socials are optional)</i>{'\n'}
+                  <i># 1. add the iframe embed (or embed.js) to your site</i>{'\n'}
+                  {`<iframe src="${origin}/embed/`}<em>you</em>{'" title="Mount Tam Webring" width="100%" height="84" frameborder="0"></iframe>'}{'\n\n'}
+                  <i># 2. create your member file (socials &amp; embed colors optional)</i>{'\n'}
                   <u>$</u> cat members/<em>you</em>.json{'\n'}
                   {'{ "name": "'}<em>Your Name</em>{'", "url": "'}<em>https://you.com</em>{'", "from": "'}<em>Somewhere</em>{'", "instagram": "'}<em>https://instagram.com/you</em>{'", "x": "'}<em>https://x.com/you</em>{'", "linkedin": "'}<em>https://linkedin.com/in/you</em>{'" }'}{'\n\n'}
-                  <i># 3. open a pull request</i>{'\n'}
-                  <u>$</u> gh pr create --title "add <em>you</em>"
+                  <i># 3. open a pull request in one click below</i>
                 </pre>
-                <div class="go"><a class="btn solid" href={`${REPO}#join-the-ring`} target="_blank" rel="noopener">Join on GitHub →</a></div>
+                <div class="go">
+                  <a class="btn solid" href={joinPrUrl(dateKey)} target="_blank" rel="noopener">Create PR on GitHub →</a>
+                  <a class="btn ghost" href={`${REPO}#join-the-ring`} target="_blank" rel="noopener">Docs</a>
+                </div>
               </div>
             </section>
           </main>

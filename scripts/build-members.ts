@@ -38,6 +38,30 @@ for (const file of readdirSync(join(root, 'members')).sort()) {
 const ring = JSON.parse(readFileSync(join(root, 'ring.json'), 'utf8')) as { hikers?: unknown }
 if (!Number.isInteger(ring.hikers) || (ring.hikers as number) < 0) errors.push('ring.json: "hikers" must be a whole number.')
 
+const healthFile = join(root, 'health.json')
+let health: { checkedAt: string | null; failures: Record<string, string> } = { checkedAt: null, failures: {} }
+if (existsSync(healthFile)) {
+  try {
+    const rawHealth = JSON.parse(readFileSync(healthFile, 'utf8')) as { checkedAt?: unknown; failures?: unknown }
+    if (
+      (rawHealth.checkedAt !== null && typeof rawHealth.checkedAt !== 'string') ||
+      typeof rawHealth.failures !== 'object' ||
+      rawHealth.failures === null ||
+      Array.isArray(rawHealth.failures) ||
+      Object.values(rawHealth.failures as Record<string, unknown>).some((v) => typeof v !== 'string')
+    ) {
+      errors.push('health.json: must have "checkedAt" (string or null) and "failures" (object of strings).')
+    } else {
+      health = {
+        checkedAt: rawHealth.checkedAt as string | null,
+        failures: rawHealth.failures as Record<string, string>,
+      }
+    }
+  } catch (e) {
+    errors.push(`health.json: not valid JSON (${(e as Error).message}).`)
+  }
+}
+
 if (errors.length) {
   console.error(errors.join('\n'))
   process.exit(1)
@@ -47,7 +71,7 @@ if (process.argv.includes('--check')) {
   console.log(`${members.length} member files look good.`)
 } else {
   const out = join(root, 'src', 'generated', 'ring.json')
-  const json = JSON.stringify({ hikers: ring.hikers, members: ringOrder(members) }, null, 2) + '\n'
+  const json = JSON.stringify({ hikers: ring.hikers, members: ringOrder(members), health }, null, 2) + '\n'
   // Rewriting an unchanged file would make `wrangler dev` rebuild in a loop.
   if (!existsSync(out) || readFileSync(out, 'utf8') !== json) {
     mkdirSync(dirname(out), { recursive: true })

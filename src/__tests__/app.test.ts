@@ -1,19 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import app from '../index'
+import app, { createApp } from '../index'
 import ring from '../generated/ring.json'
 import { allowsFraming } from '../frame'
+import { partitionByHealth } from '../health'
+import { dailyRingOrder, type Member } from '../members'
 import { Page } from '../page'
 
-const members = ring.members
+const { alive } = partitionByHealth(ring.members as Member[], ring.health?.failures ?? {})
+const members = dailyRingOrder(alive)
 const get = (path: string) => app.request(`https://ring.test${path}`)
 
 describe('routes', () => {
-  it('serves the page with every member', async () => {
+  it('serves the page with every member and one-click PR onboarding', async () => {
     const res = await get('/')
     expect(res.status).toBe(200)
     const html = await res.text()
     for (const member of members) expect(html).toContain(member.name)
-    expect(html).toContain('https://ring.test/embed.js')
+    expect(html).toContain('https://ring.test/embed/')
+    expect(html).toContain('https://github.com/wallacelhtang/mount-tam/new/main?filename=members%2Fyour-name.json')
   })
 
   it('points link previews at an absolute image URL', async () => {
@@ -73,11 +77,18 @@ describe('routes', () => {
   })
 
   it('next and prev walk the ring and wrap', async () => {
-    const first = members[0]
-    const last = members[members.length - 1]
-    expect((await get(`/next/${last.slug}`)).headers.get('location')).toBe(first.url)
-    expect((await get(`/prev/${first.slug}`)).headers.get('location')).toBe(last.url)
-    expect((await get(`/next/${first.slug}`)).headers.get('location')).toBe(members[1].url)
+    const fixture: Member[] = [
+      { slug: 'a', name: 'Alice', url: 'https://a.test' },
+      { slug: 'b', name: 'Bob', url: 'https://b.test' },
+      { slug: 'c', name: 'Carol', url: 'https://c.test' },
+    ]
+    const ordered = dailyRingOrder(fixture, '2026-12-23')
+    const testApp = createApp({ hikers: 3, members: fixture }, () => '2026-12-23')
+    const first = ordered[0]
+    const last = ordered[ordered.length - 1]
+    expect((await testApp.request(`https://ring.test/next/${last.slug}`)).headers.get('location')).toBe(first.url)
+    expect((await testApp.request(`https://ring.test/prev/${first.slug}`)).headers.get('location')).toBe(last.url)
+    expect((await testApp.request(`https://ring.test/next/${first.slug}`)).headers.get('location')).toBe(ordered[1].url)
   })
 
   it('sends unknown members home', async () => {
@@ -87,9 +98,15 @@ describe('routes', () => {
   })
 
   it('random picks a member other than the one you came from', async () => {
+    const fixture: Member[] = [
+      { slug: 'a', name: 'Alice', url: 'https://a.test' },
+      { slug: 'b', name: 'Bob', url: 'https://b.test' },
+      { slug: 'c', name: 'Carol', url: 'https://c.test' },
+    ]
+    const testApp = createApp({ hikers: 3, members: fixture }, () => '2026-12-23')
     for (let i = 0; i < 20; i++) {
-      const to = (await get(`/random?from=${members[0].slug}`)).headers.get('location')
-      expect(members.slice(1).map((x) => x.url)).toContain(to)
+      const to = (await testApp.request('https://ring.test/random?from=a')).headers.get('location')
+      expect(['https://b.test', 'https://c.test']).toContain(to)
     }
   })
 
@@ -97,6 +114,78 @@ describe('routes', () => {
     const res = await get('/api/members')
     expect(res.headers.get('access-control-allow-origin')).toBe('*')
     expect(await res.json()).toHaveLength(members.length)
+  })
+
+  it('serves customizable /embed/:slug iframe with config and query overrides', async () => {
+    const customApp = createApp(
+      {
+        hikers: 2,
+        members: [
+          {
+            slug: 'jane',
+            name: 'Jane Doe',
+            url: 'https://jane.com',
+            embed: {
+              colors: { border: '#111111', text: '#222222', links: '#333333', on_links: '#ffffff' },
+              font_stack: '"IBM Plex Mono", monospace',
+              font_size: '14px',
+              stylesheets: ['https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap'],
+            },
+          },
+          { slug: 'john', name: 'John Doe', url: 'https://john.com' },
+        ],
+      },
+      () => '2026-12-23',
+    )
+
+    const res = await customApp.request(
+      'https://ring.test/embed/jane?text_color=%23abcdef&bg_color=%23101010&border_color=javascript:alert(1)',
+    )
+    expect(res.status).toBe(200)
+    const html = await res.text()
+    expect(html).toContain('Jane Doe @ mount tam')
+    expect(html).toContain('href="https://ring.test/prev/jane"')
+    expect(html).toContain('href="https://ring.test/next/jane"')
+    expect(html).toContain('href="https://ring.test/random?from=jane"')
+    expect(html).toContain('color:#abcdef')
+    expect(html).toContain('background:#101010')
+    // Unsafe query param is ignored and falls back to member's configured border color.
+    expect(html).toContain('border:1.5px solid #111111')
+    expect(html).not.toContain('javascript:alert')
+    expect(html).toContain('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&amp;display=swap')
+
+    expect((await customApp.request('https://ring.test/embed/nobody')).status).toBe(404)
+  })
+
+  it('excludes healthcheck-failed members from the live ring and lists them in failures', async () => {
+    const customApp = createApp(
+      {
+        hikers: 3,
+        members: [
+          { slug: 'alice', name: 'Alice', url: 'https://alice.com' },
+          { slug: 'bob', name: 'Bob', url: 'https://bob.com' },
+          { slug: 'carol', name: 'Carol', url: 'https://carol.com' },
+        ],
+        health: {
+          checkedAt: '2026-12-23T08:00:00.000Z',
+          failures: { carol: 'embed missing from site' },
+        },
+      },
+      () => '2026-12-23',
+    )
+
+    const apiMembers = (await (await customApp.request('https://ring.test/api/members')).json()) as Member[]
+    expect(apiMembers.map((m) => m.slug).sort()).toEqual(['alice', 'bob'])
+
+    const html = await (await customApp.request('https://ring.test/')).text()
+    expect(html).toContain('id="failures"')
+    expect(html).toContain('embed missing from site')
+    expect(html).toContain('Carol')
+
+    // Even if Carol's visitors click /next/carol, they land on a healthy member.
+    const nextFromFailed = await customApp.request('https://ring.test/next/carol')
+    expect(nextFromFailed.status).toBe(302)
+    expect(['https://alice.com', 'https://bob.com']).toContain(nextFromFailed.headers.get('location'))
   })
 })
 

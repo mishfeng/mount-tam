@@ -4,16 +4,24 @@ A small webring that loops around Mount Tam. It's a handful of personal sites li
 
 ## Join the ring
 
-Anyone can join. It takes one file and one pull request.
+Anyone can join. It takes one file and one pull request — [create a pull request in one click](https://github.com/wallacelhtang/mount-tam/new/main?filename=members/your-name.json&value=%7B%0A%20%20%22name%22%3A%20%22Your%20Name%22%2C%0A%20%20%22url%22%3A%20%22https%3A%2F%2Fyou.com%22%2C%0A%20%20%22from%22%3A%20%22San%20Francisco%2C%20CA%22%2C%0A%20%20%22instagram%22%3A%20%22https%3A%2F%2Finstagram.com%2Fyou%22%2C%0A%20%20%22x%22%3A%20%22https%3A%2F%2Fx.com%2Fyou%22%2C%0A%20%20%22linkedin%22%3A%20%22https%3A%2F%2Flinkedin.com%2Fin%2Fyou%22%0A%7D%0A) with a pre-filled template, or follow the steps below.
 
-1. **Add the widget to your site**, usually in the footer. Replace `your-slug` with the name of your member file (step 2) and `THE-RING` with the ring's address:
+1. **Add the embed to your site**, usually in the footer. Replace `your-slug` with the name of your member file (step 2) and `THE-RING` with the ring's address:
+
+   ```html
+   <iframe src="https://THE-RING/embed/your-slug" title="Mount Tam Webring" width="100%" height="84" frameborder="0"></iframe>
+   ```
+
+   Override colors per page with query parameters (`text_color`, `border_color`, `link_color`, `on_link_color`, `bg_color`), or set defaults in your member file's `embed` config below.
+
+   Prefer a lightweight script widget instead? `embed.js` still works too:
 
    ```html
    <div data-webring="mount-tam" data-member="your-slug"></div>
    <script src="https://THE-RING/embed.js" defer></script>
    ```
 
-   It renders `← ⛰ →`: the previous member, the ring, the next member. It inherits your text color; set `--webring-size`, `--webring-color` or `--webring-accent` in your CSS to change it. Prefer your own markup? Plain links to `/prev/your-slug` and `/next/your-slug` work too.
+   It renders `← ⛰ →` and accepts `--webring-size`, `--webring-color`, and `--webring-accent` CSS variables. Plain links to `/prev/your-slug` and `/next/your-slug` also work.
 
 2. **Create your member file** at `members/your-slug.json` (lowercase letters, numbers and dashes):
 
@@ -25,11 +33,25 @@ Anyone can join. It takes one file and one pull request.
      "instagram": "https://instagram.com/you",
      "x": "https://x.com/you",
      "linkedin": "https://linkedin.com/in/you",
+     "embed": {
+       "colors": {
+         "border": "#c7b89c",
+         "text": "#1c3829",
+         "links": "#27536e",
+         "on_links": "#f6f0e3",
+         "background": "transparent"
+       },
+       "stylesheets": [
+         "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&display=swap"
+       ],
+       "font_stack": "\"IBM Plex Mono\", monospace",
+       "font_size": "13px"
+     },
      "joined": "2026-12-16"
    }
    ```
 
-   `name` and `url` (https) are required. `from` is wherever you want to say you're from. `instagram`, `x` (accepts `x.com` or `twitter.com`), and `linkedin` are optional `https://` profile links shown as icons in the Members directory. `joined` is today's date and sets your place in the ring.
+   `name` and `url` (https) are required. `from` is wherever you want to say you're from. `instagram`, `x` (accepts `x.com` or `twitter.com`), and `linkedin` are optional `https://` profile links shown as icons in the Members directory. `embed` is optional styling for `/embed/:slug`. `joined` is today's date; the live ring order shuffles automatically every UTC day.
 
 3. **Open a pull request.** A check confirms the file is valid. Once it's merged you're on the map.
 
@@ -38,10 +60,13 @@ Anyone can join. It takes one file and one pull request.
 | Path | What it does |
 | --- | --- |
 | `/` | The site: home, about, members, wander, join |
-| `/next/:slug`, `/prev/:slug` | Redirect to the member after or before `:slug` |
-| `/random` | Redirect to a random member (`?from=slug` skips that member) |
-| `/api/members` | The member list as JSON |
-| `/embed.js` | The widget |
+| `/embed/:slug` | Customizable iframe widget (`← prev`, `list`, `rand`, `next →`) |
+| `/next/:slug`, `/prev/:slug` | Redirect to the member after or before `:slug` in today's shuffled ring |
+| `/random` | Redirect to a random healthy member (`?from=slug` skips that member) |
+| `/api/members` | Today's healthy member list as JSON |
+| `/embed.js` | Lightweight Shadow DOM script widget |
+
+An automated daily GitHub Action (`.github/workflows/healthcheck.yml`) runs `npm run healthcheck` to verify each member's site is reachable and embeds the webring. Sites that fail are recorded in `health.json`, temporarily excluded from the live ring and `/random`, and listed under "Healthcheck failures" in the Members directory until they pass again.
 
 It's a [Hono](https://hono.dev) app on Cloudflare Workers. The files in `members/` are checked and bundled into the Worker at build time, so there is no database: merging a pull request and deploying is the whole update. The hiker count lives in `ring.json`.
 
@@ -54,7 +79,8 @@ npm install
 npm run dev        # http://localhost:8787
 npm test
 npm run typecheck
-npm run validate   # check members/ and ring.json
+npm run validate   # check members/, ring.json, and health.json
+npm run healthcheck # check member sites and update health.json
 ```
 
 ## Deploying
