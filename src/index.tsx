@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import ring from './generated/ring.json'
+import { createAdmin, type AdminEnv } from './admin'
 import { EmbedPage } from './embed'
 import { allowsFraming } from './frame'
 import { partitionByHealth, type HealthReport } from './health'
@@ -19,7 +20,9 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
   const { alive, failed } = partitionByHealth(allMembers, failures)
   const activeRing = () => dailyRingOrder(alive, getDateKey())
 
-  const app = new Hono()
+  const app = new Hono<{ Bindings: AdminEnv }>()
+
+  app.route('/admin', createAdmin(data))
 
   app.get('/', (c) => {
     const ordered = activeRing()

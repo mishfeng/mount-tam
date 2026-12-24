@@ -83,6 +83,25 @@ npm run validate   # check members/, ring.json, and health.json
 npm run healthcheck # check member sites and update health.json
 ```
 
+## Admin dashboard
+
+`/admin` is a private dashboard for the ring's owner. It shows which members are failing the healthcheck, why and since when, can test every site on the spot, and can start a healthcheck run. Only one GitHub account can sign in: the one whose numeric id is `ADMIN_GITHUB_ID` in `wrangler.toml`.
+
+To turn it on:
+
+1. On GitHub, open **Settings → Developer settings → OAuth Apps → New OAuth App**. Set the homepage URL to the ring's address and the authorization callback URL to `https://YOUR-RING/admin/callback`.
+2. Copy the client ID, generate a client secret, and save both on the Worker, along with a long random string that encrypts the sign-in cookie:
+
+   ```sh
+   npx wrangler secret put GITHUB_CLIENT_ID
+   npx wrangler secret put GITHUB_CLIENT_SECRET
+   openssl rand -base64 32 | npx wrangler secret put SESSION_SECRET
+   ```
+
+Signing in asks GitHub for the `public_repo` permission, which the dashboard uses to start the Healthcheck workflow as you. The token is kept only in an encrypted, HttpOnly cookie that lasts a week; changing `SESSION_SECRET` signs everyone out. Until the secrets are set, `/admin` says it is not set up and the rest of the ring is unaffected.
+
+For local development, put the same three values in `.dev.vars` (ignored by git) from a second OAuth app whose callback is `http://localhost:8787/admin/callback`.
+
 ## Deploying
 
 `npm run deploy` publishes with [Wrangler](https://developers.cloudflare.com/workers/wrangler/). Pushes to `main` deploy automatically once the repository has two Actions secrets: `CLOUDFLARE_API_TOKEN` (a token with the "Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`.

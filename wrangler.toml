@@ -8,3 +8,9 @@ watch_dir = "members"
 
 [assets]
 directory = "public"
+
+# The admin dashboard at /admin. Its secrets (GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, SESSION_SECRET)
+# are set with `wrangler secret put`; see the README.
+[vars]
+ADMIN_GITHUB_ID = "67768332" # numeric id of @wallacelhtang, the only account allowed to sign in
+GITHUB_REPO = "wallacelhtang/mount-tam"

@@ -3,6 +3,8 @@ import type { Member } from './members'
 export interface HealthReport {
   checkedAt: string | null
   failures: Record<string, string>
+  /** When each failing member first failed (ISO time). */
+  since?: Record<string, string>
 }
 
 export interface FailedMember {
