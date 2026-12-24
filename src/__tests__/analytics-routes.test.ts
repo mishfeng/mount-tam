@@ -77,7 +77,9 @@ describe('analytics collection', () => {
   it('counts the iframe widget each time a member page loads it', async () => {
     const { send, events } = harness()
     await send('/embed/alice', { headers: { referer: 'https://alice.test/about?x=1' } })
-    expect(await events()).toEqual([{ kind: 'widget', member: 'alice', target: null, name: 'iframe', path: '/about', ref_host: null, tag: null, active_ms: null }])
+    await send('/embed/alice', { headers: { referer: 'https://alice.test/' } })
+    expect((await events())[1]).toMatchObject({ name: 'iframe', path: null })
+    expect((await events()).slice(0, 1)).toEqual([{ kind: 'widget', member: 'alice', target: null, name: 'iframe', path: '/about', ref_host: null, tag: null, active_ms: null }])
   })
 
   it('counts ring clicks by member and direction', async () => {

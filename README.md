@@ -120,7 +120,7 @@ The ring keeps visitor statistics that only its owner can see, at `/admin/analyt
 What is recorded:
 
 - **On the ring's own pages**: each page view, which panel was opened, and how long the tab was visible.
-- **On member sites**: each view of a page that shows the widget, with the member, the page's path and the site the visitor came from. The script widget reports it from the visitor's browser; the iframe widget is counted when the ring serves it. Every member is included and there is no opt-out.
+- **On member sites**: each view of a page that shows the widget, with the member, the page's path and the site the visitor came from. The script widget reports it from the visitor's browser; the iframe widget is counted when the ring serves it, usually without the page path, which browsers withhold. Every member is included and there is no opt-out.
 - **Ring clicks**: each use of previous, next or random, with the member it left and the member it led to.
 
 Each event is tied to a visitor, and for each visitor the ring keeps: their IP address, a short id made by hashing the IP address and browser name together, the country, region, city and approximate coordinates Cloudflare derives from the IP address, time zone, language, screen width, and device, browser and operating system. The owner can attach a private label to an IP address. Query strings are never kept, only the page path.

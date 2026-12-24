@@ -101,7 +101,9 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
     const member = isValidSlug(slug) ? allMembers.find((m) => m.slug === slug) : undefined
     if (!member) return c.html(<p>Unknown member. <a href="/">Back to the ring</a></p>, 404)
     // The iframe widget loads from here on every page view of the member's site.
-    track(c, { kind: 'widget', member: member.slug, name: 'iframe', path: pathOf(c.req.header('referer')) })
+    // Browsers usually send only the member's origin here, so a bare "/" says nothing about the page.
+    const path = pathOf(c.req.header('referer'))
+    track(c, { kind: 'widget', member: member.slug, name: 'iframe', path: path === '/' ? undefined : path })
     return c.html(
       <EmbedPage
         member={member}

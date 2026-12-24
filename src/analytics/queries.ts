@@ -77,7 +77,7 @@ export interface Row {
 const DIMENSIONS = {
   source: { expr: `COALESCE(e.ref_host, 'Direct')`, extra: '' },
   tag: { expr: 'e.tag', extra: 'AND e.tag IS NOT NULL' },
-  page: { expr: `COALESCE(e.path, '/')`, extra: '' },
+  page: { expr: `COALESCE(e.path, 'Page not known (iframe widget)')`, extra: '' },
   member: { expr: 'e.member', extra: 'AND e.member IS NOT NULL' },
   country: { expr: `COALESCE(v.country, 'Unknown')`, extra: '' },
   city: { expr: `v.city || ', ' || COALESCE(v.country, '')`, extra: 'AND v.city IS NOT NULL' },
