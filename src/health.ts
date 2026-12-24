@@ -85,7 +85,7 @@ export function partitionByHealth(
   const alive: Member[] = []
   const failed: FailedMember[] = []
   for (const member of members) {
-    const reason = failures[member.slug]
+    const reason = Object.hasOwn(failures, member.slug) ? failures[member.slug] : undefined
     if (reason) failed.push({ member, reason })
     else alive.push(member)
   }

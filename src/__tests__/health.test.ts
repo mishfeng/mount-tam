@@ -57,10 +57,11 @@ describe('checkMemberHealth', () => {
 })
 
 describe('partitionByHealth', () => {
-  it('splits alive and failed members', () => {
+  it('splits alive and failed members and ignores inherited Object properties', () => {
     const john: Member = { slug: 'john-doe', name: 'John Doe', url: 'https://john.com' }
-    const { alive, failed } = partitionByHealth([jane, john], { 'john-doe': 'embed missing from site' })
-    expect(alive.map((m) => m.slug)).toEqual(['jane-doe'])
+    const ctor: Member = { slug: 'constructor', name: 'Ctor', url: 'https://ctor.com' }
+    const { alive, failed } = partitionByHealth([jane, john, ctor], { 'john-doe': 'embed missing from site' })
+    expect(alive.map((m) => m.slug)).toEqual(['jane-doe', 'constructor'])
     expect(failed).toEqual([{ member: john, reason: 'embed missing from site' }])
   })
 })
