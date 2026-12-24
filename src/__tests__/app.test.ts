@@ -73,6 +73,9 @@ describe('routes', () => {
     expect(html).toContain('aria-label="Jane Doe on X"')
     expect(html).toContain('href="https://linkedin.com/in/jane"')
     expect(html).toContain('aria-label="Jane Doe on LinkedIn"')
+    const at = (label: string) => html.indexOf(`aria-label="Jane Doe on ${label}"`)
+    expect(at('LinkedIn')).toBeLessThan(at('Instagram'))
+    expect(at('Instagram')).toBeLessThan(at('X'))
     expect(html).toContain('class="mono dash"')
   })
 

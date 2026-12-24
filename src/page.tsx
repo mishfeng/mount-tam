@@ -198,10 +198,11 @@ export const Page = ({
             <section class="page" id="about" aria-labelledby="about-title" inert>
               <div class="glass card">
                 <span class="mono">02 / About</span>
-                <h2 id="about-title" class="big">What is a <span class="out">webring?</span></h2>
-                <p>One of the earliest ways people found new corners of the web. Each site links to the next, forming a loop you can follow from person to person. No algorithm, no feed, no ads.</p>
-                <p>This one loops around Mount Tam, one of my favorite places in the Bay Area. Growing up in San Francisco, I didn’t appreciate it until college. Since then I’ve brought friends from all over to watch the sunrise, and once 47 people at the same time.</p>
-                <p>Visiting, interning here, or just around? I love meeting folks over a good hike, so <a href="mailto:hello@wallacetang.com?subject=Let%27s%20go%20watch%20the%20sunrise!%20%F0%9F%8C%84">hit me up</a> and I’ll take you!</p>
+                <h2 id="about-title" class="big">What’s a <span class="out">webring?</span></h2>
+                <p>It’s one of the earliest ways people found new corners of the internet. Each site links to the next, forming a loop you can follow from person to person with no algorithms, feeds, or ads.</p>
+                <h3 class="big">Why Mount Tam?</h3>
+                <p>I was born and raised in San Francisco, and it still took me until college to appreciate the abundance of nature across the bridge. I’ve been making up for it ever since, bringing folks from all over out of bed to see it. Even brought 47 people up all in one morning. It’s hard to stay strangers with people that love early mornings and adventures.</p>
+                <p>If you ever find yourself in the Bay, <a href="mailto:hello@wallacetang.com?subject=Let%27s%20go%20watch%20the%20sunrise!%20%F0%9F%8C%84">send me a note</a> and I’ll take you up!</p>
                 <p class="mono credit">Terrain: Mapzen Terrain Tiles, AWS Open Data</p>
               </div>
             </section>
@@ -228,6 +229,11 @@ export const Page = ({
                           <span class="site mono">{siteLabel(m.url)}</span>
                         </button>
                         <span class="socials">
+                          {m.linkedin && (
+                            <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`} title="LinkedIn">
+                              <LinkedInIcon />
+                            </a>
+                          )}
                           {m.instagram && (
                             <a href={m.instagram} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on Instagram`} title="Instagram">
                               <InstagramIcon />
@@ -236,11 +242,6 @@ export const Page = ({
                           {m.x && (
                             <a href={m.x} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on X`} title="X">
                               <XIcon />
-                            </a>
-                          )}
-                          {m.linkedin && (
-                            <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`} title="LinkedIn">
-                              <LinkedInIcon />
                             </a>
                           )}
                           {!hasSocials && <span class="mono dash" aria-hidden="true">—</span>}
