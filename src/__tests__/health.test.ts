@@ -5,22 +5,27 @@ import type { Member } from '../members'
 const jane: Member = { slug: 'jane-doe', name: 'Jane Doe', url: 'https://jane.com' }
 
 describe('hasWebringEmbed', () => {
-  it('detects script widget, iframe embed, and direct ring links', () => {
+  it('detects script widget with matching slug, iframe embed, and direct ring links', () => {
     expect(hasWebringEmbed('<div data-webring="mount-tam" data-member="jane-doe"></div>', 'jane-doe')).toBe(true)
-    expect(hasWebringEmbed('<iframe src="https://ring.test/embed/jane-doe?text_color=%23fff"></iframe>', 'jane-doe')).toBe(true)
-    expect(hasWebringEmbed('<a href="https://ring.test/next/jane-doe">next</a>', 'jane-doe')).toBe(true)
-    expect(hasWebringEmbed('<a href="https://ring.test/prev/jane-doe">prev</a>', 'jane-doe')).toBe(true)
+    expect(hasWebringEmbed('<div data-member="jane-doe" data-webring="mount-tam"></div>', 'jane-doe')).toBe(true)
+    expect(hasWebringEmbed('<iframe src="https://mount-tam.workers.dev/embed/jane-doe?text_color=%23fff"></iframe>', 'jane-doe')).toBe(true)
+    expect(hasWebringEmbed('<a href="https://mount-tam.workers.dev/next/jane-doe">next</a>', 'jane-doe')).toBe(true)
+    expect(hasWebringEmbed('<a href="https://ring.example/prev/jane-doe">prev</a>', 'jane-doe', 'https://ring.example')).toBe(true)
   })
 
-  it('rejects pages without a Mount Tam embed for the member', () => {
+  it('rejects broken widgets, wrong slugs, and unrelated hosts', () => {
     expect(hasWebringEmbed('<html><body>Hello world</body></html>', 'jane-doe')).toBe(false)
-    expect(hasWebringEmbed('<iframe src="https://ring.test/embed/other-person"></iframe>', 'jane-doe')).toBe(false)
+    expect(hasWebringEmbed('<div data-webring="mount-tam" data-member="your-slug"></div>', 'jane-doe')).toBe(false)
+    expect(hasWebringEmbed('<div data-webring="mount-tam"></div>', 'jane-doe')).toBe(false)
+    expect(hasWebringEmbed('<iframe src="https://mount-tam.workers.dev/embed/other-person"></iframe>', 'jane-doe')).toBe(false)
+    expect(hasWebringEmbed('<iframe src="https://example.com/embed/jane-doe"></iframe>', 'jane-doe')).toBe(false)
+    expect(hasWebringEmbed('<a href="https://example.com/next/jane-doe">next</a>', 'jane-doe')).toBe(false)
   })
 })
 
 describe('checkMemberHealth', () => {
   it('returns null when site is 200 and embeds the widget', async () => {
-    const mockFetch = async () => new Response('<iframe src="https://ring.test/embed/jane-doe"></iframe>', { status: 200 })
+    const mockFetch = async () => new Response('<iframe src="https://mount-tam.workers.dev/embed/jane-doe"></iframe>', { status: 200 })
     expect(await checkMemberHealth(jane, mockFetch as unknown as typeof fetch)).toBeNull()
   })
 

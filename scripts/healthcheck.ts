@@ -19,10 +19,12 @@ const members: Member[] = readdirSync(membersDir)
     return { slug, ...raw }
   })
 
+const ringOrigin = process.env.RING_ORIGIN?.trim() || undefined
+
 const results = await Promise.all(
   members.map(async (member) => ({
     slug: member.slug,
-    reason: await checkMemberHealth(member),
+    reason: await checkMemberHealth(member, fetch, ringOrigin),
   })),
 )
 

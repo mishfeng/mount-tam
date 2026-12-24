@@ -15,14 +15,17 @@ function escapeRegExp(str: string): string {
 }
 
 /** Returns true when a member's homepage HTML appears to embed or link back to the ring. */
-export function hasWebringEmbed(html: string, slug: string, _ringOrigin?: string): boolean {
+export function hasWebringEmbed(html: string, slug: string, ringOrigin?: string): boolean {
   const s = escapeRegExp(slug)
-  const patterns = [
-    /data-webring\s*=\s*["']mount-tam["']/i,
-    new RegExp(`/embed/${s}(?:[?"'#\\s>]|$)`, 'i'),
-    new RegExp(`/(?:next|prev)/${s}(?:[?"'#\\s>]|$)`, 'i'),
+  const widgetPatterns = [
+    new RegExp(`<[^>]*\\bdata-webring\\s*=\\s*["']mount-tam["'][^>]*\\bdata-member\\s*=\\s*["']${s}["'][^>]*>`, 'i'),
+    new RegExp(`<[^>]*\\bdata-member\\s*=\\s*["']${s}["'][^>]*\\bdata-webring\\s*=\\s*["']mount-tam["'][^>]*>`, 'i'),
   ]
-  return patterns.some((re) => re.test(html))
+  const originPattern = ringOrigin
+    ? escapeRegExp(ringOrigin.replace(/\/+$/, ''))
+    : 'https://[^/"\'\\s>]*(?:mount-tam|mounttam|mttam)[^/"\'\\s>]*'
+  const linkPattern = new RegExp(`${originPattern}/(?:embed|next|prev)/${s}(?:[?"'#\\s>]|$)`, 'i')
+  return widgetPatterns.some((re) => re.test(html)) || linkPattern.test(html)
 }
 
 const MAX_BODY_BYTES = 512 * 1024
