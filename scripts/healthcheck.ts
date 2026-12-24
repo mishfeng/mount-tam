@@ -39,10 +39,13 @@ const prev: HealthReport = existsSync(healthPath)
 
 const changed = JSON.stringify(prev.failures) !== JSON.stringify(failures)
 if (changed || process.argv.includes('--force')) {
-  const report: HealthReport = {
-    checkedAt: new Date().toISOString(),
-    failures,
+  const checkedAt = new Date().toISOString()
+  const since: Record<string, string> = {}
+  for (const slug of Object.keys(failures)) {
+    const before = prev.since && Object.hasOwn(prev.since, slug) ? prev.since[slug] : undefined
+    since[slug] = Object.hasOwn(prev.failures, slug) && before ? before : checkedAt
   }
+  const report: HealthReport = { checkedAt, failures, since }
   writeFileSync(healthPath, JSON.stringify(report, null, 2) + '\n')
   console.log(`Updated health.json (${Object.keys(failures).length}/${members.length} failing).`)
 } else {

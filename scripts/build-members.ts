@@ -39,22 +39,26 @@ const ring = JSON.parse(readFileSync(join(root, 'ring.json'), 'utf8')) as { hike
 if (!Number.isInteger(ring.hikers) || (ring.hikers as number) < 0) errors.push('ring.json: "hikers" must be a whole number.')
 
 const healthFile = join(root, 'health.json')
-let health: { checkedAt: string | null; failures: Record<string, string> } = { checkedAt: null, failures: {} }
+let health: { checkedAt: string | null; failures: Record<string, string>; since?: Record<string, string> } = { checkedAt: null, failures: {} }
 if (existsSync(healthFile)) {
   try {
-    const rawHealth = JSON.parse(readFileSync(healthFile, 'utf8')) as { checkedAt?: unknown; failures?: unknown }
+    const rawHealth = JSON.parse(readFileSync(healthFile, 'utf8')) as { checkedAt?: unknown; failures?: unknown; since?: unknown }
+    const stringMap = (v: unknown) =>
+      typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === 'string')
     if (
+      (rawHealth.since !== undefined && !stringMap(rawHealth.since)) ||
       (rawHealth.checkedAt !== null && typeof rawHealth.checkedAt !== 'string') ||
       typeof rawHealth.failures !== 'object' ||
       rawHealth.failures === null ||
       Array.isArray(rawHealth.failures) ||
       Object.values(rawHealth.failures as Record<string, unknown>).some((v) => typeof v !== 'string')
     ) {
-      errors.push('health.json: must have "checkedAt" (string or null) and "failures" (object of strings).')
+      errors.push('health.json: must have "checkedAt" (string or null), "failures" (object of strings) and, optionally, "since" (object of strings).')
     } else {
       health = {
         checkedAt: rawHealth.checkedAt as string | null,
         failures: rawHealth.failures as Record<string, string>,
+        ...(rawHealth.since ? { since: rawHealth.since as Record<string, string> } : {}),
       }
     }
   } catch (e) {
