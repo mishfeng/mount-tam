@@ -6,16 +6,30 @@ import { joinPrUrl } from '../page'
 import { SESSION_COOKIE, sealSession } from '../admin/session'
 
 const embedSource = readFileSync(new URL('../../public/embed.js', import.meta.url), 'utf8')
+// Tests use their own content, never the committed content.json: the owner edits that file from
+// the dashboard, and a deploy must not fail because the words changed.
+const FIXTURE: SiteContent = {
+  site: { title: 'Mount Tam Webring', description: 'A small webring that loops around Mount Tam.' },
+  about: '# What’s a webring?\n\nA loop of sites.\n\n# Why Mount Tam?\n\n[Send me a note](contact).',
+  contact: { email: 'hello@wallacetang.com', subject: "Let's go watch the sunrise! 🌄" },
+  join: {
+    steps: ['add the embed', 'create your member file', 'open a pull request'],
+    example: { name: 'Your Name', url: 'https://you.com', from: 'City, State or Province', instagram: 'https://instagram.com/you', x: 'https://x.com/you', linkedin: 'https://linkedin.com/in/you' },
+  },
+  widget: { size: '1rem', color: '', accent: '', fog: '', sequenceSeconds: 6, holdSeconds: 1.2 },
+}
+const fixtureEmbed = applyWidgetDefaults(embedSource, FIXTURE)
 const edit = (change: (c: SiteContent) => void): SiteContent => {
-  const copy = structuredClone(DEFAULT_CONTENT)
+  const copy = structuredClone(FIXTURE)
   change(copy)
   return copy
 }
 
 describe('site content', () => {
-  it('ships valid defaults that match the widget file', () => {
+  it('ships valid content that matches the widget file, whatever it currently says', () => {
     expect(contentProblems(DEFAULT_CONTENT)).toEqual([])
     expect(applyWidgetDefaults(embedSource, DEFAULT_CONTENT)).toBe(embedSource)
+    expect(contentProblems(FIXTURE)).toEqual([])
   })
 
   it('reads headings, paragraphs, bold and links from the About text', () => {
@@ -30,7 +44,7 @@ describe('site content', () => {
   })
 
   it('keeps the sunrise email link exactly as it was', () => {
-    expect(contactHref(DEFAULT_CONTENT.contact)).toBe('mailto:hello@wallacetang.com?subject=Let%27s%20go%20watch%20the%20sunrise!%20%F0%9F%8C%84')
+    expect(contactHref(FIXTURE.contact)).toBe('mailto:hello@wallacetang.com?subject=Let%27s%20go%20watch%20the%20sunrise!%20%F0%9F%8C%84')
   })
 
   it('rejects content that would break the page or the widget', () => {
@@ -80,7 +94,7 @@ describe('site content', () => {
     const out = applyWidgetDefaults(embedSource, edit((c) => { c.site.title = 'New "Ring"'; c.widget.sequenceSeconds = 9; c.widget.color = '#244a36' }))
     expect(out).toContain('const DEFAULTS = {"ringName":"New \\"Ring\\"","size":"1rem","color":"#244a36","accent":"","fog":"","sequenceSeconds":9,"holdSeconds":1.2};')
     expect(out.length).toBeGreaterThan(embedSource.length - 50)
-    expect(() => applyWidgetDefaults('no block here', DEFAULT_CONTENT)).toThrow()
+    expect(() => applyWidgetDefaults('no block here', FIXTURE)).toThrow()
   })
 })
 
@@ -96,9 +110,9 @@ describe('admin content', () => {
   function github() {
     const writes: { url: string; body: any }[] = []
     const routes: Record<string, (body?: any) => Response> = {
-      [`GET ${API}/contents/content.json`]: file(serializeContent(DEFAULT_CONTENT), 'sha-content'),
+      [`GET ${API}/contents/content.json`]: file(serializeContent(FIXTURE), 'sha-content'),
       [`GET ${API}/contents/ring.json`]: file('{ "hikers": 112 }\n', 'sha-ring'),
-      [`GET ${API}/contents/public/embed.js`]: file(embedSource, 'sha-embed'),
+      [`GET ${API}/contents/public/embed.js`]: file(fixtureEmbed, 'sha-embed'),
       [`GET ${API}/git/ref/heads/main`]: () => json({ object: { sha: 'main-1' } }),
       [`GET ${API}/git/commits/main-1`]: () => json({ tree: { sha: 'tree-1' } }),
       [`POST ${API}/git/trees`]: () => json({ sha: 'tree-2' }),
@@ -146,14 +160,14 @@ describe('admin content', () => {
 
   it('saves nothing when nothing changed', async () => {
     const writes = github()
-    const res = await post(formOf(DEFAULT_CONTENT, '112'))
+    const res = await post(formOf(FIXTURE, '112'))
     expect(res.headers.get('location')).toContain('Nothing%20changed')
     expect(writes).toHaveLength(0)
   })
 
   it('commits only the hiker count when only it changed', async () => {
     const writes = github()
-    const res = await post(formOf(DEFAULT_CONTENT, '113'))
+    const res = await post(formOf(FIXTURE, '113'))
     expect(res.headers.get('location')).toContain('done=Saved')
     expect(writes[0].body.tree).toEqual([{ path: 'ring.json', mode: '100644', type: 'blob', content: '{ "hikers": 113 }\n' }])
     expect(writes[1].body).toEqual({ message: 'Update site content', tree: 'tree-2', parents: ['main-1'] })
@@ -172,7 +186,7 @@ describe('admin content', () => {
 
   it('shows problems, keeps what was typed and saves nothing', async () => {
     const writes = github()
-    const res = await post(formOf(DEFAULT_CONTENT, 'lots', { color: 'red', title: 'Kept title' }))
+    const res = await post(formOf(FIXTURE, 'lots', { color: 'red', title: 'Kept title' }))
     expect(res.status).toBe(422)
     const html = await res.text()
     expect(html).toContain('Hiker count must be a whole number.')
@@ -183,7 +197,7 @@ describe('admin content', () => {
 
   it('refuses to save over content that changed on GitHub', async () => {
     const writes = github()
-    const res = await post(formOf(DEFAULT_CONTENT, '120', { content_sha: 'older' }))
+    const res = await post(formOf(FIXTURE, '120', { content_sha: 'older' }))
     expect(res.headers.get('location')).toContain('error=Nothing%20was%20saved')
     expect(writes).toHaveLength(0)
   })
