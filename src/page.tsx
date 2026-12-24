@@ -344,6 +344,7 @@ export const Page = ({
           <script id="data" type="application/json">{raw(JSON.stringify(data).replace(/</g, '\\u003c'))}</script>
           <script src="/intro.js" defer></script>
           <script src="/app.js" defer></script>
+          <script src="/track.js" defer></script>
         </body>
       </html>
     </>

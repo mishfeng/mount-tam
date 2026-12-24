@@ -17,6 +17,10 @@ export interface AdminEnv {
   ADMIN_GITHUB_ID?: string
   GITHUB_REPO?: string
   RING_ORIGIN?: string
+  /** Analytics database; everything works without it, with analytics off. */
+  DB?: D1Database
+  /** Recording pauses for the day after this many events. */
+  ANALYTICS_DAILY_EVENT_LIMIT?: string
 }
 
 export interface AdminData {

@@ -14,3 +14,9 @@ directory = "public"
 [vars]
 ADMIN_GITHUB_ID = "67768332" # numeric id of @wallacelhtang, the only account allowed to sign in
 GITHUB_REPO = "wallacelhtang/mount-tam"
+
+# Analytics database. There is no database_id on purpose: `wrangler deploy` creates the database
+# the first time and reuses it by name afterwards. The deploy token needs the D1 Edit permission.
+[[d1_databases]]
+binding = "DB"
+database_name = "mount-tam-analytics"

@@ -1,7 +1,11 @@
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
+import { getCookie } from 'hono/cookie'
 import { cors } from 'hono/cors'
 import ring from './generated/ring.json'
 import { createAdmin, type AdminEnv } from './admin'
+import { SESSION_COOKIE, openSession } from './admin/session'
+import { parseMessage } from './analytics/collect'
+import { botName, record, tallyBot, whoIs, type EventInput } from './analytics/store'
 import type { SiteContent } from './content'
 import { EmbedPage } from './embed'
 import { allowsFraming } from './frame'
@@ -24,9 +28,27 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
 
   const app = new Hono<{ Bindings: AdminEnv }>()
 
+  /** Records an analytics event after the response is sent; bots are only counted by name. */
+  function track(c: Context<{ Bindings: AdminEnv }>, input: EventInput): void {
+    const db = c.env?.DB
+    if (!db) return
+    const who = whoIs(c.req.raw)
+    const bot = botName(who.ua)
+    const limit = Number(c.env.ANALYTICS_DAILY_EVENT_LIMIT) || undefined
+    const work = (bot ? tallyBot(db, bot) : record(db, input, who, { dailyLimit: limit })).catch((error) => console.error('analytics: could not record', error))
+    try {
+      c.executionCtx.waitUntil(work)
+    } catch {
+      // No execution context outside the Workers runtime; the write still runs.
+    }
+  }
+
   app.route('/admin', createAdmin(data))
 
   app.get('/', (c) => {
+    // People are counted by the tracker in the page; bots rarely run it, so they are counted here.
+    const bot = botName(c.req.header('user-agent'))
+    if (bot) track(c, { kind: 'view' })
     const ordered = activeRing()
     return c.html(
       <Page
@@ -41,21 +63,22 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
   })
 
   function step(direction: 1 | -1) {
-    return (c: {
-      req: { param: (k: string) => string }
-      redirect: (url: string, status: 302) => Response
-      header: (k: string, v: string) => void
-    }) => {
+    return (c: Context<{ Bindings: AdminEnv }>) => {
       c.header('Cache-Control', 'no-store')
-      const slug = c.req.param('slug')
+      const slug = c.req.param('slug') ?? ''
       if (!isValidSlug(slug)) return c.redirect('/', 302)
+      const known = allMembers.some((m) => m.slug === slug)
+      const go = (to: Member) => {
+        if (known) track(c, { kind: 'click', name: direction === 1 ? 'next' : 'prev', member: slug, target: to.slug })
+        return c.redirect(to.url, 302)
+      }
       const ordered = activeRing()
       const to = neighbour(ordered, slug, direction)
-      if (to && to.slug !== slug) return c.redirect(to.url, 302)
+      if (to && to.slug !== slug) return go(to)
       // If a known member is currently failing healthcheck, still send their visitors to a live site.
-      if (ordered.length && allMembers.some((m) => m.slug === slug)) {
+      if (ordered.length && known) {
         const fallback = direction === 1 ? ordered[0] : ordered[ordered.length - 1]
-        if (fallback.slug !== slug) return c.redirect(fallback.url, 302)
+        if (fallback.slug !== slug) return go(fallback)
       }
       return c.redirect('/', 302)
     }
@@ -68,6 +91,7 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
     const from = c.req.query('from')
     const others = activeRing().filter((m) => m.slug !== from)
     const pick = others[Math.floor(Math.random() * others.length)]
+    if (pick) track(c, { kind: 'click', name: 'random', member: from && allMembers.some((m) => m.slug === from) ? from : undefined, target: pick.slug })
     return c.redirect(pick ? pick.url : '/', 302)
   })
 
@@ -76,6 +100,8 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
     const slug = c.req.param('slug')
     const member = isValidSlug(slug) ? allMembers.find((m) => m.slug === slug) : undefined
     if (!member) return c.html(<p>Unknown member. <a href="/">Back to the ring</a></p>, 404)
+    // The iframe widget loads from here on every page view of the member's site.
+    track(c, { kind: 'widget', member: member.slug, name: 'iframe', path: pathOf(c.req.header('referer')) })
     return c.html(
       <EmbedPage
         member={member}
@@ -92,6 +118,31 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
   })
 
   app.use('/api/*', cors({ origin: '*' }))
+
+  // Where the tracker on the ring's own pages and the script widget on member sites report.
+  // It always answers 204 with nothing in it, whether or not anything was saved.
+  app.post('/api/collect', async (c) => {
+    const done = c.body(null, 204)
+    try {
+      const body = await c.req.text()
+      if (body.length > 2000) return done
+      const message = parseMessage(JSON.parse(body))
+      if (!message) return done
+      if (message.kind === 'widget') {
+        // Sent from member sites, so other origins are expected; the member must be real.
+        if (!message.member || !allMembers.some((m) => m.slug === message.member)) return done
+      } else {
+        // Only the ring's own pages may report these, and the owner's visits do not count.
+        const site = c.req.header('sec-fetch-site')
+        if (site && site !== 'same-origin') return done
+        if (c.env?.SESSION_SECRET && (await openSession(getCookie(c, SESSION_COOKIE), c.env.SESSION_SECRET))) return done
+      }
+      track(c, message)
+    } catch {
+      // Malformed reports are ignored.
+    }
+    return done
+  })
 
   app.get('/api/members', (c) => {
     c.header('Cache-Control', 'public, max-age=300')
@@ -116,6 +167,15 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
   app.notFound((c) => c.html(<p>Nothing here. <a href="/">Back to the ring</a></p>, 404))
 
   return app
+}
+
+/** The path of a URL, or undefined when it is missing or not a URL. */
+function pathOf(url: string | undefined): string | undefined {
+  try {
+    return url ? new URL(url).pathname : undefined
+  } catch {
+    return undefined
+  }
 }
 
 export default createApp(ring as RingData)

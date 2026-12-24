@@ -7,6 +7,9 @@
 // focus, three lines of fog roll in, settle, then burn off while a striped sun
 // rises behind the ridge (6 s). Design: "H6 · Settle, then burn off, 6 s".
 //
+// Each page view is reported to the ring (member, page path, referring site, screen width,
+// language, time zone) for the owner's visitor statistics; no cookies or browser storage.
+//
 // Style it from your own CSS with --webring-size (default 1rem; the mountain is
 // 2.5x that tall), --webring-color, --webring-accent (arrow hover) and
 // --webring-fog (defaults to the page background, detected each time it plays).
@@ -177,7 +180,31 @@ a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
     tam.addEventListener('blur', () => { focus = false; leave(); });
   }
 
+  // Tells the ring this page was viewed, so the ring can show its owner where visitors come from.
+  // Nothing is stored in the visitor's browser. Sent once per page, for the first widget on it.
+  function report(slug) {
+    if (navigator.webdriver) return;
+    let referrer = '';
+    let zone = '';
+    try {
+      if (document.referrer && new URL(document.referrer).host !== location.host) referrer = document.referrer;
+    } catch (e) { /* not a URL */ }
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* unsupported */ }
+    const body = JSON.stringify({ t: 'widget', m: slug, p: location.pathname, r: referrer, w: window.innerWidth, l: navigator.language || '', z: zone });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(`${BASE}/api/collect`, body)) return;
+    } catch (e) { /* fall through to fetch */ }
+    fetch(`${BASE}/api/collect`, { method: 'POST', body, keepalive: true, mode: 'no-cors' }).catch(() => {});
+  }
+
+  let reported = false;
   document.querySelectorAll('div[data-webring="mount-tam"]').forEach((el) => {
-    if (!el.shadowRoot) mount(el);
+    if (el.shadowRoot) return;
+    mount(el);
+    const slug = el.getAttribute('data-member');
+    if (!reported && slug && /^[a-z0-9-]+$/.test(slug)) {
+      reported = true;
+      report(slug);
+    }
   });
 })();
