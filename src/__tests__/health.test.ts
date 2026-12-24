@@ -8,6 +8,7 @@ describe('hasWebringEmbed', () => {
   it('detects script widget with matching slug, iframe embed, and direct ring links', () => {
     expect(hasWebringEmbed('<div data-webring="mount-tam" data-member="jane-doe"></div>', 'jane-doe')).toBe(true)
     expect(hasWebringEmbed('<div data-member="jane-doe" data-webring="mount-tam"></div>', 'jane-doe')).toBe(true)
+    expect(hasWebringEmbed('<div data-webring=mount-tam data-member=jane-doe></div>', 'jane-doe')).toBe(true)
     expect(hasWebringEmbed('<iframe src="https://mount-tam.workers.dev/embed/jane-doe?text_color=%23fff"></iframe>', 'jane-doe')).toBe(true)
     expect(hasWebringEmbed('<a href="https://mount-tam.workers.dev/next/jane-doe">next</a>', 'jane-doe')).toBe(true)
     expect(hasWebringEmbed('<a href="https://ring.example/prev/jane-doe">prev</a>', 'jane-doe', 'https://ring.example')).toBe(true)

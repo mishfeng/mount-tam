@@ -17,9 +17,13 @@ function escapeRegExp(str: string): string {
 /** Returns true when a member's homepage HTML appears to embed or link back to the ring. */
 export function hasWebringEmbed(html: string, slug: string, ringOrigin?: string): boolean {
   const s = escapeRegExp(slug)
+  const attr = (name: string, val: string) =>
+    `\\b${name}\\s*=\\s*(?:"${val}"|'${val}'|${val}(?=[\\s/>]))`
+  const webringAttr = attr('data-webring', 'mount-tam')
+  const memberAttr = attr('data-member', s)
   const widgetPatterns = [
-    new RegExp(`<[^>]*\\bdata-webring\\s*=\\s*["']mount-tam["'][^>]*\\bdata-member\\s*=\\s*["']${s}["'][^>]*>`, 'i'),
-    new RegExp(`<[^>]*\\bdata-member\\s*=\\s*["']${s}["'][^>]*\\bdata-webring\\s*=\\s*["']mount-tam["'][^>]*>`, 'i'),
+    new RegExp(`<[^>]*${webringAttr}[^>]*${memberAttr}[^>]*>`, 'i'),
+    new RegExp(`<[^>]*${memberAttr}[^>]*${webringAttr}[^>]*>`, 'i'),
   ]
   const originPattern = ringOrigin
     ? escapeRegExp(ringOrigin.replace(/\/+$/, ''))
