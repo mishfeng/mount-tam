@@ -135,9 +135,10 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
         // Sent from member sites, so other origins are expected; the member must be real.
         const member = allMembers.find((m) => m.slug === message.member)
         if (!member) return done
-        // Browsers name the reporting site; a report for a member must come from that member's site.
+        // When the browser names the reporting site, it must be that member's site. Pages that
+        // hide where they are (Origin: null) are let through, like requests that name nothing.
         const from = c.req.header('origin')
-        if (from && hostOf(from) !== hostOf(member.url)) return done
+        if (from && from !== 'null' && hostOf(from) !== hostOf(member.url)) return done
       } else {
         // Only the ring's own pages may report these, and the owner's visits do not count.
         const site = c.req.header('sec-fetch-site')
