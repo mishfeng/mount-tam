@@ -18,7 +18,7 @@ function escapeRegExp(str: string): string {
 export function hasWebringEmbed(html: string, slug: string, ringOrigin?: string): boolean {
   const s = escapeRegExp(slug)
   const attr = (name: string, val: string) =>
-    `\\b${name}\\s*=\\s*(?:"${val}"|'${val}'|${val}(?=[\\s/>]))`
+    `\\b${name}\\s*=\\s*(?:"${val}"|'${val}'|${val}(?=[\\s>]))`
   const webringAttr = attr('data-webring', 'mount-tam')
   const memberAttr = attr('data-member', s)
   const widgetPatterns = [

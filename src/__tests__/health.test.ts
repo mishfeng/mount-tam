@@ -17,6 +17,7 @@ describe('hasWebringEmbed', () => {
   it('rejects broken widgets, wrong slugs, and unrelated hosts', () => {
     expect(hasWebringEmbed('<html><body>Hello world</body></html>', 'jane-doe')).toBe(false)
     expect(hasWebringEmbed('<div data-webring="mount-tam" data-member="your-slug"></div>', 'jane-doe')).toBe(false)
+    expect(hasWebringEmbed('<div data-webring=mount-tam data-member=jane-doe/>', 'jane-doe')).toBe(false)
     expect(hasWebringEmbed('<div data-webring="mount-tam"></div>', 'jane-doe')).toBe(false)
     expect(hasWebringEmbed('<iframe src="https://mount-tam.workers.dev/embed/other-person"></iframe>', 'jane-doe')).toBe(false)
     expect(hasWebringEmbed('<iframe src="https://example.com/embed/jane-doe"></iframe>', 'jane-doe')).toBe(false)
