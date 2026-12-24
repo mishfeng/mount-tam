@@ -21,7 +21,7 @@ Anyone can join. It takes one file and one pull request — [create a pull reque
    <script src="https://THE-RING/embed.js" defer></script>
    ```
 
-   It renders `← ⛰ →` and accepts `--webring-size`, `--webring-color`, and `--webring-accent` CSS variables. Plain links to `/prev/your-slug` and `/next/your-slug` also work.
+   It renders Mount Tam between a ‹ previous and › next arrow; on hover or keyboard focus, fog rolls in and burns off while a striped sun rises behind the ridge. It is served from the ring, so design updates reach your site automatically. Style it with the CSS variables `--webring-size` (default `1rem`; the mountain is 2.5× that tall), `--webring-color`, `--webring-accent` (arrow hover color), and `--webring-fog` (defaults to your page background; set it on photo or gradient backgrounds). Plain links to `/prev/your-slug` and `/next/your-slug` also work.
 
 2. **Create your member file** at `members/your-slug.json` (lowercase letters, numbers and dashes):
 
