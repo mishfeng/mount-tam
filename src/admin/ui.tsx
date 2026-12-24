@@ -5,6 +5,8 @@ import type { Session } from './session'
 
 const NAV = [
   { id: 'overview', href: '/admin', label: 'Overview' },
+  { id: 'members', href: '/admin/members', label: 'Members' },
+  { id: 'requests', href: '/admin/requests', label: 'Join requests' },
   { id: 'health', href: '/admin/health', label: 'Health' },
 ]
 

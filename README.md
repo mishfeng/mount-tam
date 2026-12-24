@@ -85,7 +85,13 @@ npm run healthcheck # check member sites and update health.json
 
 ## Admin dashboard
 
-`/admin` is a private dashboard for the ring's owner. It shows which members are failing the healthcheck, why and since when, can test every site on the spot, and can start a healthcheck run. Only one GitHub account can sign in: the one whose numeric id is `ADMIN_GITHUB_ID` in `wrangler.toml`.
+`/admin` is a private dashboard for the ring's owner:
+
+- **Members**: edit a member's details, pause them (`"paused": true` in their file keeps them out of the ring and the public directory), or remove them.
+- **Join requests**: open pull requests that add one member file, with their validation, checks and whether the widget is on the site yet. Tidy the details, then approve (merge) or reject (comment and close).
+- **Health**: who is failing the healthcheck, why and since when; test every site on the spot or start a healthcheck run.
+
+Nothing is stored outside the repository: every change is a commit or pull-request action on GitHub made as the signed-in owner, and the ring redeploys from `main` about a minute later. Only one GitHub account can sign in: the one whose numeric id is `ADMIN_GITHUB_ID` in `wrangler.toml`.
 
 To turn it on:
 
@@ -98,7 +104,7 @@ To turn it on:
    openssl rand -base64 32 | npx wrangler secret put SESSION_SECRET
    ```
 
-Signing in asks GitHub for the `public_repo` permission, which the dashboard uses to start the Healthcheck workflow as you. The token is kept only in an encrypted, HttpOnly cookie that lasts a week; changing `SESSION_SECRET` signs everyone out. Until the secrets are set, `/admin` says it is not set up and the rest of the ring is unaffected.
+Signing in asks GitHub for the `public_repo` permission, which the dashboard uses to commit member changes, merge or close join requests, and start the Healthcheck workflow as you. The token is kept only in an encrypted, HttpOnly cookie that lasts a week; changing `SESSION_SECRET` signs everyone out. Until the secrets are set, `/admin` says it is not set up and the rest of the ring is unaffected.
 
 For local development, put the same three values in `.dev.vars` (ignored by git) from a second OAuth app whose callback is `http://localhost:8787/admin/callback`.
 

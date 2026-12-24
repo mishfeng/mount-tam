@@ -17,7 +17,7 @@ export interface RingData {
 export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
   const allMembers = data.members
   const failures = data.health?.failures ?? {}
-  const { alive, failed } = partitionByHealth(allMembers, failures)
+  const { alive, failed } = partitionByHealth(allMembers.filter((m) => !m.paused), failures)
   const activeRing = () => dailyRingOrder(alive, getDateKey())
 
   const app = new Hono<{ Bindings: AdminEnv }>()
