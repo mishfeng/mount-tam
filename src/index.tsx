@@ -130,7 +130,11 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
       if (!message) return done
       if (message.kind === 'widget') {
         // Sent from member sites, so other origins are expected; the member must be real.
-        if (!message.member || !allMembers.some((m) => m.slug === message.member)) return done
+        const member = allMembers.find((m) => m.slug === message.member)
+        if (!member) return done
+        // Browsers name the reporting site; a report for a member must come from that member's site.
+        const from = c.req.header('origin')
+        if (from && hostOf(from) !== hostOf(member.url)) return done
       } else {
         // Only the ring's own pages may report these, and the owner's visits do not count.
         const site = c.req.header('sec-fetch-site')
@@ -170,6 +174,14 @@ export function createApp(data: RingData, getDateKey: () => string = todayUtc) {
 }
 
 /** The path of a URL, or undefined when it is missing or not a URL. */
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).host.replace(/^www\./, '')
+  } catch {
+    return ''
+  }
+}
+
 function pathOf(url: string | undefined): string | undefined {
   try {
     return url ? new URL(url).pathname : undefined

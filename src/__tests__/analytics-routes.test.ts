@@ -69,6 +69,7 @@ describe('analytics collection', () => {
     const cross = { 'sec-fetch-site': 'cross-site', origin: 'https://alice.test' }
     await collect({ t: 'widget', m: 'alice', p: '/posts/hello', r: 'https://www.google.com/', w: 390 }, cross)
     await collect({ t: 'widget', m: 'nobody', p: '/' }, cross)
+    await collect({ t: 'widget', m: 'alice', p: '/' }, { origin: 'https://elsewhere.test' })
     await collect({ t: 'widget', p: '/' }, cross)
     expect(await events()).toEqual([{ kind: 'widget', member: 'alice', target: null, name: null, path: '/posts/hello', ref_host: 'google.com', tag: null, active_ms: null }])
   })
