@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import { checkMemberHealth, hasWebringEmbed, partitionByHealth } from '../health'
+import type { Member } from '../members'
+
+const jane: Member = { slug: 'jane-doe', name: 'Jane Doe', url: 'https://jane.com' }
+
+describe('hasWebringEmbed', () => {
+  it('detects script widget, iframe embed, and direct ring links', () => {
+    expect(hasWebringEmbed('<div data-webring="mount-tam" data-member="jane-doe"></div>', 'jane-doe')).toBe(true)
+    expect(hasWebringEmbed('<iframe src="https://ring.test/embed/jane-doe?text_color=%23fff"></iframe>', 'jane-doe')).toBe(true)
+    expect(hasWebringEmbed('<a href="https://ring.test/next/jane-doe">next</a>', 'jane-doe')).toBe(true)
+    expect(hasWebringEmbed('<a href="https://ring.test/prev/jane-doe">prev</a>', 'jane-doe')).toBe(true)
+  })
+
+  it('rejects pages without a Mount Tam embed for the member', () => {
+    expect(hasWebringEmbed('<html><body>Hello world</body></html>', 'jane-doe')).toBe(false)
+    expect(hasWebringEmbed('<iframe src="https://ring.test/embed/other-person"></iframe>', 'jane-doe')).toBe(false)
+  })
+})
+
+describe('checkMemberHealth', () => {
+  it('returns null when site is 200 and embeds the widget', async () => {
+    const mockFetch = async () => new Response('<iframe src="https://ring.test/embed/jane-doe"></iframe>', { status: 200 })
+    expect(await checkMemberHealth(jane, mockFetch as unknown as typeof fetch)).toBeNull()
+  })
+
+  it('reports missing embed, HTTP errors, and unreachable sites', async () => {
+    const noEmbed = async () => new Response('<html>hi</html>', { status: 200 })
+    expect(await checkMemberHealth(jane, noEmbed as unknown as typeof fetch)).toBe('embed missing from site')
+
+    const notFound = async () => new Response('nope', { status: 404 })
+    expect(await checkMemberHealth(jane, notFound as unknown as typeof fetch)).toBe('HTTP 404')
+
+    const offline = async () => {
+      throw new Error('ECONNREFUSED')
+    }
+    expect(await checkMemberHealth(jane, offline as unknown as typeof fetch)).toBe('site unreachable')
+  })
+})
+
+describe('partitionByHealth', () => {
+  it('splits alive and failed members', () => {
+    const john: Member = { slug: 'john-doe', name: 'John Doe', url: 'https://john.com' }
+    const { alive, failed } = partitionByHealth([jane, john], { 'john-doe': 'embed missing from site' })
+    expect(alive.map((m) => m.slug)).toEqual(['jane-doe'])
+    expect(failed).toEqual([{ member: john, reason: 'embed missing from site' }])
+  })
+})
