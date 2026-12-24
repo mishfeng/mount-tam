@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { applyWidgetDefaults, contentProblems, type SiteContent } from '../src/content'
 import { memberProblems, ringOrder, type Member } from '../src/members'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -66,6 +67,27 @@ if (existsSync(healthFile)) {
   }
 }
 
+let content: SiteContent | undefined
+try {
+  const rawContent = JSON.parse(readFileSync(join(root, 'content.json'), 'utf8')) as unknown
+  const problems = contentProblems(rawContent)
+  if (problems.length) errors.push(...problems.map((p) => `content.json: ${p}`))
+  else content = rawContent as SiteContent
+} catch (e) {
+  errors.push(`content.json: not valid JSON (${(e as Error).message}).`)
+}
+
+// The script widget is a static file, so its defaults are written into it rather than read at run time.
+const embedFile = join(root, 'public', 'embed.js')
+if (content) {
+  const embed = readFileSync(embedFile, 'utf8')
+  const wanted = applyWidgetDefaults(embed, content)
+  if (wanted !== embed) {
+    if (process.argv.includes('--check')) errors.push('public/embed.js: widget defaults do not match content.json. Run `npm run build` and commit the result.')
+    else writeFileSync(embedFile, wanted)
+  }
+}
+
 if (errors.length) {
   console.error(errors.join('\n'))
   process.exit(1)
@@ -75,7 +97,7 @@ if (process.argv.includes('--check')) {
   console.log(`${members.length} member files look good.`)
 } else {
   const out = join(root, 'src', 'generated', 'ring.json')
-  const json = JSON.stringify({ hikers: ring.hikers, members: ringOrder(members), health }, null, 2) + '\n'
+  const json = JSON.stringify({ hikers: ring.hikers, members: ringOrder(members), health, content }, null, 2) + '\n'
   // Rewriting an unchanged file would make `wrangler dev` rebuild in a loop.
   if (!existsSync(out) || readFileSync(out, 'utf8') !== json) {
     mkdirSync(dirname(out), { recursive: true })

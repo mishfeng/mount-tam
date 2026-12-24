@@ -7,6 +7,7 @@ const NAV = [
   { id: 'overview', href: '/admin', label: 'Overview' },
   { id: 'members', href: '/admin/members', label: 'Members' },
   { id: 'requests', href: '/admin/requests', label: 'Join requests' },
+  { id: 'content', href: '/admin/content', label: 'Content' },
   { id: 'health', href: '/admin/health', label: 'Health' },
 ]
 

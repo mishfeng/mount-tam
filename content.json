@@ -1,0 +1,34 @@
+{
+  "site": {
+    "title": "Mount Tam Webring",
+    "description": "A small webring that loops around Mount Tam. Visiting the Bay? Come up with me."
+  },
+  "about": "# What’s a webring?\n\nIt’s one of the earliest ways people found new corners of the internet. Each site links to the next, forming a loop you can follow from person to person with no algorithms, feeds, or ads.\n\n# Why Mount Tam?\n\nI was born and raised in San Francisco, and it still took me until college to appreciate the abundance of nature across the bridge. I’ve been making up for it ever since, bringing folks from all over out of bed to see it. Even brought 47 people up all in one morning. It’s hard to stay strangers with people that love early mornings and adventures.\n\nIf you ever find yourself in the Bay, [send me a note](contact) and I’ll take you up!",
+  "contact": {
+    "email": "hello@wallacetang.com",
+    "subject": "Let's go watch the sunrise! 🌄"
+  },
+  "join": {
+    "steps": [
+      "add the iframe embed (or embed.js) to your site",
+      "create your member file (socials & embed colors optional)",
+      "open a pull request in one click below"
+    ],
+    "example": {
+      "name": "Your Name",
+      "url": "https://you.com",
+      "from": "City, State or Province",
+      "instagram": "https://instagram.com/you",
+      "x": "https://x.com/you",
+      "linkedin": "https://linkedin.com/in/you"
+    }
+  },
+  "widget": {
+    "size": "1rem",
+    "color": "",
+    "accent": "",
+    "fog": "",
+    "sequenceSeconds": 6,
+    "holdSeconds": 1.2
+  }
+}
