@@ -60,6 +60,7 @@ export function isHttpsUrl(url: string): boolean {
 }
 
 export function isSocialUrl(url: string, hosts: string[]): boolean {
+  if (!/^https:\/\//i.test(url)) return false
   try {
     const u = new URL(url)
     return u.protocol === 'https:' && hosts.includes(u.hostname.toLowerCase()) && u.pathname.length > 1

@@ -27,6 +27,8 @@ describe('memberProblems', () => {
     ).toEqual([])
     expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', x: 'https://twitter.com/jane' })).toEqual([])
     expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', instagram: 'http://instagram.com/jane' })).toHaveLength(1)
+    expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', instagram: 'https:instagram.com/jane' })).toHaveLength(1)
+    expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', instagram: 'https:/instagram.com/jane' })).toHaveLength(1)
     expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', instagram: 'https://instagram.com/' })).toHaveLength(1)
     expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', x: 'https://example.com/jane' })).toHaveLength(1)
     expect(memberProblems('jane', { name: 'Jane', url: 'https://jane.com', linkedin: 'linkedin.com/in/jane' })).toHaveLength(1)
