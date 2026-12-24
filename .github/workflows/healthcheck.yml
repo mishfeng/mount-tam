@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: healthcheck
+  group: deploy
   cancel-in-progress: false
 
 jobs:
@@ -29,18 +29,20 @@ jobs:
       - run: npm run healthcheck
       - name: Commit updated health.json
         id: commit
+        if: github.ref == 'refs/heads/main'
         run: |
           if ! git diff --quiet health.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add health.json
             git commit -m "Update member healthchecks"
-            git push
+            git pull --rebase origin main
+            git push origin HEAD:main
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Test updated ring
-        if: steps.commit.outputs.changed == 'true'
+        if: github.ref == 'refs/heads/main' && steps.commit.outputs.changed == 'true'
         run: npm test
       - name: Deploy updated health results to Cloudflare Workers
-        if: steps.commit.outputs.changed == 'true' && env.CLOUDFLARE_API_TOKEN != ''
+        if: github.ref == 'refs/heads/main' && steps.commit.outputs.changed == 'true' && env.CLOUDFLARE_API_TOKEN != ''
         run: npx wrangler deploy
