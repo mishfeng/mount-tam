@@ -118,3 +118,4 @@ select{font:inherit;font-weight:700;color:var(--ink);background:#fbf7ee;border:1
 .search{display:flex;gap:.5rem;margin-bottom:1rem;max-width:32rem}
 .timeline li{align-items:baseline}
 .foot{margin-top:1.5rem;font-size:.9rem;max-width:none}
+.cards.tight{grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))}

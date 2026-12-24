@@ -231,3 +231,6 @@ body[data-p="0"] .widget,body[data-p="1"] #about>*,body[data-p="2"] #members>*,b
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
 }
+.term .go:has(+ .fine){padding-bottom:.7rem}
+.term .fine{padding:0 var(--term-gutter) 1.3rem;font:400 .74rem/1.5 var(--mono);color:#93aa9b}
+.term .fine a{color:#8cc4de}

@@ -187,7 +187,7 @@ export function registerAnalytics(admin: Hono<any>, { members }: { members: Memb
         const [sum, days, spots, pages] = await Promise.all([totals(db, filter), daily(db, filter), places(db, filter), breakdown(db, filter, 'page')])
         body = (
           <>
-            <div class="cards">
+            <div class="cards tight">
               <div class="card"><span class="label">Visitors</span><b>{number(sum.visitors)}</b><span class="sub">different people</span></div>
               <div class="card"><span class="label">Visits</span><b>{number(sum.visits)}</b><span class="sub">separate sittings</span></div>
               <div class="card"><span class="label">Page views</span><b>{number(sum.views)}</b><span class="sub">on {what}</span></div>

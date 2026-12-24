@@ -55,6 +55,8 @@ Anyone can join. It takes one file and one pull request — [create a pull reque
 
 3. **Open a pull request.** A check confirms the file is valid. Once it's merged you're on the map.
 
+**Before you join: the widget counts your visitors.** Every page of your site that shows the widget (either kind) reports the view to the ring, and there is no setting to turn that off. [What the ring records](#what-the-ring-records) lists exactly what is kept. If your site has a privacy notice, mention it there.
+
 ## How it works
 
 | Path | What it does |
@@ -65,10 +67,11 @@ Anyone can join. It takes one file and one pull request — [create a pull reque
 | `/random` | Redirect to a random healthy member (`?from=slug` skips that member) |
 | `/api/members` | Today's healthy member list as JSON |
 | `/embed.js` | Lightweight Shadow DOM script widget |
+| `/api/collect` | Where the ring's pages and the script widget report page views |
 
 An automated daily GitHub Action (`.github/workflows/healthcheck.yml`) runs `npm run healthcheck` to verify each member's site is reachable and embeds the webring. Sites that fail are recorded in `health.json`, temporarily excluded from the live ring and `/random`, and listed under "Healthcheck failures" in the Members directory until they pass again.
 
-It's a [Hono](https://hono.dev) app on Cloudflare Workers. The files in `members/` are checked and bundled into the Worker at build time, so there is no database: merging a pull request and deploying is the whole update. The hiker count lives in `ring.json`, and the page's words and the script widget's defaults live in `content.json`. `npm run build` checks `content.json` and writes the widget defaults into `public/embed.js`, so commit both when you change them by hand.
+It's a [Hono](https://hono.dev) app on Cloudflare Workers. The files in `members/` are checked and bundled into the Worker at build time, so the ring itself needs no database: merging a pull request and deploying is the whole update. (Visitor statistics are the one thing kept in a database; the ring keeps working without it.) The hiker count lives in `ring.json`, and the page's words and the script widget's defaults live in `content.json`. `npm run build` checks `content.json` and writes the widget defaults into `public/embed.js`, so commit both when you change them by hand.
 
 The map is real terrain. `scripts/build_map.py` builds `public/relief.jpg` and `public/elev.bin` from the [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data; rerun it only to change the map's framing. `scripts/build_bay.py` builds `public/bay.jpg`, the wide Bay Area view the opening zoom starts from; rerun it after `build_map.py`. `scripts/build_og.py` draws the link-preview image (`public/og.jpg`) and the raster favicons from that map; rerun it after changing the map.
 
@@ -90,9 +93,10 @@ npm run healthcheck # check member sites and update health.json
 - **Members**: edit a member's details, pause them (`"paused": true` in their file keeps them out of the ring and the public directory), or remove them.
 - **Join requests**: open pull requests that add one member file, with their validation, checks and whether the widget is on the site yet. Tidy the details, then approve (merge) or reject (comment and close).
 - **Content**: the site title and share description, the hiker count, the About text, the contact email and subject, the Join panel's steps and example values, and the script widget's default size, colors and timing.
+- **Analytics**: visitors, sources, places and devices for the ring and for each member's site, ring clicks per member, and a page per visitor. See [What the ring records](#what-the-ring-records).
 - **Health**: who is failing the healthcheck, why and since when; test every site on the spot or start a healthcheck run.
 
-Nothing is stored outside the repository: every change is a commit or pull-request action on GitHub made as the signed-in owner, and the ring redeploys from `main` about a minute later. Only one GitHub account can sign in: the one whose numeric id is `ADMIN_GITHUB_ID` in `wrangler.toml`.
+Apart from visitor statistics, nothing is stored outside the repository: every change is a commit or pull-request action on GitHub made as the signed-in owner, and the ring redeploys from `main` about a minute later. Only one GitHub account can sign in: the one whose numeric id is `ADMIN_GITHUB_ID` in `wrangler.toml`.
 
 To turn it on:
 
@@ -109,10 +113,30 @@ Signing in asks GitHub for the `public_repo` permission, which the dashboard use
 
 For local development, put the same three values in `.dev.vars` (ignored by git) from a second OAuth app whose callback is `http://localhost:8787/admin/callback`.
 
+## What the ring records
+
+The ring keeps visitor statistics that only its owner can see, at `/admin/analytics`. It sets no cookies and stores nothing in the visitor's browser.
+
+What is recorded:
+
+- **On the ring's own pages**: each page view, which panel was opened, and how long the tab was visible.
+- **On member sites**: each view of a page that shows the widget, with the member, the page's path and the site the visitor came from. The script widget reports it from the visitor's browser; the iframe widget is counted when the ring serves it. Every member is included and there is no opt-out.
+- **Ring clicks**: each use of previous, next or random, with the member it left and the member it led to.
+
+Each event is tied to a visitor, and for each visitor the ring keeps: their IP address, a short id made by hashing the IP address and browser name together, the country, region, city and approximate coordinates Cloudflare derives from the IP address, time zone, language, screen width, and device, browser and operating system. The owner can attach a private label to an IP address. Query strings are never kept, only the page path.
+
+Not recorded: the owner's own visits while signed in to the dashboard, and automated browsers. Known bots and crawlers are only counted by name, per day. Browsers that block trackers hide some visits, so the numbers are a minimum.
+
+Records are kept until the owner deletes them; nothing is removed automatically. To keep within Cloudflare's free allowance, recording stops for the rest of the day (Pacific Time) after 12,000 events, or the number in an `ANALYTICS_DAILY_EVENT_LIMIT` variable, and a single visitor is limited to 600 events a day.
+
+The statistics live in a [Cloudflare D1](https://developers.cloudflare.com/d1/) database named `mount-tam-analytics`, bound as `DB` in `wrangler.toml`. `wrangler deploy` creates it on the first deploy and finds it by name afterwards, and the Worker creates its tables on first use. If the database is missing or over its limits, nothing is recorded and the ring carries on.
+
 ## Deploying
 
-`npm run deploy` publishes with [Wrangler](https://developers.cloudflare.com/workers/wrangler/). Pushes to `main` deploy automatically once the repository has two Actions secrets: `CLOUDFLARE_API_TOKEN` (a token with the "Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`.
+`npm run deploy` publishes with [Wrangler](https://developers.cloudflare.com/workers/wrangler/). Pushes to `main` deploy automatically once the repository has two Actions secrets: `CLOUDFLARE_API_TOKEN` (a token with the "Edit Cloudflare Workers" template plus the account permission **D1: Edit**, which the analytics database needs) and `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Credits
 
 Layout and join flow inspired by [webring.ca](https://github.com/stanleypangg/webring.ca) by Stanley Pang.
+
+The world outline on the analytics maps (`public/world.svg`) is drawn from [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth, public domain).

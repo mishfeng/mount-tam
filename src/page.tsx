@@ -330,6 +330,10 @@ export const Page = ({
                   <a class="btn solid" href={joinPrUrl(dateKey, example)} target="_blank" rel="noopener">Create PR on GitHub →</a>
                   <a class="btn ghost" href={`${REPO}#join-the-ring`} target="_blank" rel="noopener">Docs</a>
                 </div>
+                <p class="fine">
+                  Heads up: the widget counts visits to the pages it is on, for every member.{' '}
+                  <a href={`${REPO}#what-the-ring-records`} target="_blank" rel="noopener">What the ring records</a>
+                </p>
               </div>
             </section>
           </main>
