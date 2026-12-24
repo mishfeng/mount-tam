@@ -127,6 +127,16 @@ describe('admin members', () => {
     expect(sent(writes()[0])).toEqual({ message: 'Remove Alice', sha: 'sha-alice', branch: 'main' })
   })
 
+  it('keeps the last member file so the build still has a members folder', async () => {
+    const { writes } = github({
+      [`POST ${API}/graphql`]: () => json({ data: { repository: { object: { entries: [{ name: 'alice.json', oid: 'sha-alice', object: { text: fileText(alice) } }] } } } }),
+    })
+    const res = await post('/admin/members/alice/remove', { sha: 'sha-alice', confirm: 'yes' })
+    expect(res.status).toBe(422)
+    expect(await res.text()).toContain('at least one member')
+    expect(writes()).toHaveLength(0)
+  })
+
   it('answers 404 for unknown members and shows GitHub failures', async () => {
     github({})
     expect((await get('/admin/members/nobody')).status).toBe(404)

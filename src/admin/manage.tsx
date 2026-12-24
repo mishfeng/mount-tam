@@ -280,11 +280,13 @@ export function registerManage(admin: Hono<any>, { repoOf, signedOutBy, failures
 
   app.post('/members/:slug/remove', (c) =>
     guarded(c, 'Members', 'members', async () => {
-      const { entry } = await findEntry(c)
+      const { entry, entries } = await findEntry(c)
       if (!entry) return missing(c)
       const form = await c.req.parseBody()
       if (form.sha !== entry.sha) return stale(c)
       const name = text(entry.raw?.name) || entry.slug
+      // Git drops an empty members/ folder, and the build cannot run without it.
+      if (entries.length <= 1) return c.html(<EditPage c={c} entry={entry} raw={entry.raw ?? {}} problems={['The ring needs at least one member. Pause them instead.']} />, 422)
       if (form.confirm !== 'yes') return c.html(<EditPage c={c} entry={entry} raw={entry.raw ?? {}} problems={['Tick the box to confirm the removal.']} />, 422)
       await deleteFile(c.get('session').token, repoOf(c), `members/${entry.slug}.json`, entry.sha, `Remove ${name}`)
       return c.redirect('/admin/members?done=' + encodeURIComponent(`Removed ${name}.`), 303)
