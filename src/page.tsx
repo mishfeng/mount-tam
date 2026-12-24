@@ -14,6 +14,9 @@ export function joinPrUrl(dateKey: string = todayUtc(), example: SiteContent['jo
   })
   return `${REPO}/new/main?${params.toString()}`
 }
+/** A value as it must be written between the quotes of a JSON string. */
+const inJson = (value: string) => JSON.stringify(value).slice(1, -1)
+
 const PAGES = ['Home', 'About', 'Members', 'Wander', 'Join']
 const PEAK_ICON = 'M2 78 L22 52 L31 58 L52 22 L60 30 L68 10 L76 26 L84 20 L100 50 L108 46 L118 78 Z'
 
@@ -320,7 +323,7 @@ export const Page = ({
                   {`<iframe src="${origin}/embed/`}<em>you</em>{'" title="Mount Tam Webring" width="100%" height="84" frameborder="0"></iframe>'}{'\n\n'}
                   <i># 2. {content.join.steps[1]}</i>{'\n'}
                   <u>$</u> cat members/<em>you</em>.json{'\n'}
-                  {'{ "name": "'}<em>{example.name}</em>{'", "url": "'}<em>{example.url}</em>{'", "from": "'}<em>{example.from}</em>{'", "instagram": "'}<em>{example.instagram}</em>{'", "x": "'}<em>{example.x}</em>{'", "linkedin": "'}<em>{example.linkedin}</em>{'" }'}{'\n\n'}
+                  {'{ "name": "'}<em>{inJson(example.name)}</em>{'", "url": "'}<em>{inJson(example.url)}</em>{'", "from": "'}<em>{inJson(example.from)}</em>{'", "instagram": "'}<em>{inJson(example.instagram)}</em>{'", "x": "'}<em>{inJson(example.x)}</em>{'", "linkedin": "'}<em>{inJson(example.linkedin)}</em>{'" }'}{'\n\n'}
                   <i># 3. {content.join.steps[2]}</i>
                 </pre>
                 <div class="go">

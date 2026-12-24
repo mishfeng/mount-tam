@@ -99,6 +99,12 @@ describe('site content', () => {
     expect(html).toContain(joinPrUrl('2026-12-24', content.join.example).replace(/&/g, '&amp;'))
   })
 
+  it('shows Join example values as valid JSON even when they contain quotes', async () => {
+    const content = edit((c) => { c.join.example.name = 'Your "Trail" Name' })
+    const html = await (await createApp({ hikers: 1, members: [], content }).request('https://ring.test/')).text()
+    expect(html).toContain('<em>Your \\&quot;Trail\\&quot; Name</em>')
+  })
+
   it('writes widget defaults into embed.js', () => {
     const out = applyWidgetDefaults(embedSource, edit((c) => { c.site.title = 'New "Ring"'; c.widget.sequenceSeconds = 9; c.widget.color = '#244a36' }))
     expect(out).toContain('const DEFAULTS = {"ringName":"New \\"Ring\\"","size":"1rem","color":"#244a36","accent":"","fog":"","sequenceSeconds":9,"holdSeconds":1.2};')
