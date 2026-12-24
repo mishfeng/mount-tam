@@ -228,6 +228,11 @@ export const Page = ({
                           <span class="site mono">{siteLabel(m.url)}</span>
                         </button>
                         <span class="socials">
+                          {m.linkedin && (
+                            <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`} title="LinkedIn">
+                              <LinkedInIcon />
+                            </a>
+                          )}
                           {m.instagram && (
                             <a href={m.instagram} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on Instagram`} title="Instagram">
                               <InstagramIcon />
@@ -236,11 +241,6 @@ export const Page = ({
                           {m.x && (
                             <a href={m.x} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on X`} title="X">
                               <XIcon />
-                            </a>
-                          )}
-                          {m.linkedin && (
-                            <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`} title="LinkedIn">
-                              <LinkedInIcon />
                             </a>
                           )}
                           {!hasSocials && <span class="mono dash" aria-hidden="true">—</span>}
