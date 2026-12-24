@@ -4,7 +4,7 @@ A small webring that loops around Mount Tam. It's a handful of personal sites li
 
 ## Join the ring
 
-Anyone can join. It takes one file and one pull request — [create a pull request in one click](https://github.com/wallacelhtang/mount-tam/new/main?filename=members/your-name.json&value=%7B%0A%20%20%22name%22%3A%20%22Your%20Name%22%2C%0A%20%20%22url%22%3A%20%22https%3A%2F%2Fyou.com%22%2C%0A%20%20%22from%22%3A%20%22San%20Francisco%2C%20CA%22%2C%0A%20%20%22instagram%22%3A%20%22https%3A%2F%2Finstagram.com%2Fyou%22%2C%0A%20%20%22x%22%3A%20%22https%3A%2F%2Fx.com%2Fyou%22%2C%0A%20%20%22linkedin%22%3A%20%22https%3A%2F%2Flinkedin.com%2Fin%2Fyou%22%0A%7D%0A) with a pre-filled template, or follow the steps below.
+Anyone can join. It takes one file and one pull request — [create a pull request in one click](https://github.com/wallacelhtang/mount-tam/new/main?filename=members/your-name.json&value=%7B%0A%20%20%22name%22%3A%20%22Your%20Name%22%2C%0A%20%20%22url%22%3A%20%22https%3A%2F%2Fyou.com%22%2C%0A%20%20%22from%22%3A%20%22City%2C%20State%20or%20Province%22%2C%0A%20%20%22instagram%22%3A%20%22https%3A%2F%2Finstagram.com%2Fyou%22%2C%0A%20%20%22x%22%3A%20%22https%3A%2F%2Fx.com%2Fyou%22%2C%0A%20%20%22linkedin%22%3A%20%22https%3A%2F%2Flinkedin.com%2Fin%2Fyou%22%0A%7D%0A) with a pre-filled template, or follow the steps below.
 
 1. **Add the embed to your site**, usually in the footer. Replace `your-slug` with the name of your member file (step 2) and `THE-RING` with the ring's address:
 
@@ -29,7 +29,7 @@ Anyone can join. It takes one file and one pull request — [create a pull reque
    {
      "name": "Your Name",
      "url": "https://you.com",
-     "from": "Somewhere",
+     "from": "City, State or Province",
      "instagram": "https://instagram.com/you",
      "x": "https://x.com/you",
      "linkedin": "https://linkedin.com/in/you",
@@ -51,7 +51,7 @@ Anyone can join. It takes one file and one pull request — [create a pull reque
    }
    ```
 
-   `name` and `url` (https) are required. `from` is wherever you want to say you're from. `instagram`, `x` (accepts `x.com` or `twitter.com`), and `linkedin` are optional `https://` profile links shown as icons in the Members directory. `embed` is optional styling for `/embed/:slug`. `joined` is today's date; the live ring order shuffles automatically every UTC day.
+   `name` and `url` (https) are required. `from` is your hometown (city, then state or province), shown in the Hometown column. `instagram`, `x` (accepts `x.com` or `twitter.com`), and `linkedin` are optional `https://` profile links shown as icons in the Members directory. `embed` is optional styling for `/embed/:slug`. `joined` is today's date; the live ring order shuffles automatically every UTC day.
 
 3. **Open a pull request.** A check confirms the file is valid. Once it's merged you're on the map.
 

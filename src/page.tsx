@@ -11,7 +11,7 @@ export function joinPrUrl(dateKey: string = todayUtc()): string {
       {
         name: 'Your Name',
         url: 'https://you.com',
-        from: 'San Francisco, CA',
+        from: 'City, State or Province',
         instagram: 'https://instagram.com/you',
         x: 'https://x.com/you',
         linkedin: 'https://linkedin.com/in/you',
@@ -213,7 +213,7 @@ export const Page = ({
                 <label class="search"><span class="sr">Search members</span><input id="q" placeholder="search members" autocomplete="off" /></label>
                 <div class="rows-head mono" aria-hidden="true">
                   <span>Name</span>
-                  <span>From</span>
+                  <span>Hometown</span>
                   <span>Site</span>
                   <span>Links</span>
                 </div>
@@ -303,7 +303,7 @@ export const Page = ({
                   {`<iframe src="${origin}/embed/`}<em>you</em>{'" title="Mount Tam Webring" width="100%" height="84" frameborder="0"></iframe>'}{'\n\n'}
                   <i># 2. create your member file (socials &amp; embed colors optional)</i>{'\n'}
                   <u>$</u> cat members/<em>you</em>.json{'\n'}
-                  {'{ "name": "'}<em>Your Name</em>{'", "url": "'}<em>https://you.com</em>{'", "from": "'}<em>Somewhere</em>{'", "instagram": "'}<em>https://instagram.com/you</em>{'", "x": "'}<em>https://x.com/you</em>{'", "linkedin": "'}<em>https://linkedin.com/in/you</em>{'" }'}{'\n\n'}
+                  {'{ "name": "'}<em>Your Name</em>{'", "url": "'}<em>https://you.com</em>{'", "from": "'}<em>City, State or Province</em>{'", "instagram": "'}<em>https://instagram.com/you</em>{'", "x": "'}<em>https://x.com/you</em>{'", "linkedin": "'}<em>https://linkedin.com/in/you</em>{'" }'}{'\n\n'}
                   <i># 3. open a pull request in one click below</i>
                 </pre>
                 <div class="go">
