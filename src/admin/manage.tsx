@@ -430,7 +430,8 @@ export function registerManage(admin: Hono<any>, { repoOf, signedOutBy, failures
 
       const slug = MEMBER_PATH.exec(path)![1]
       const file = pull.head.repo ? await getFile(token, pull.head.repo.full_name, path, pull.head.sha) : null
-      const next = applyForm((file && parse(file.text)) ?? {}, form)
+      const original = file ? parse(file.text) : null
+      const next = applyForm(original ?? {}, form)
       const entries = toEntries(await listMemberFiles(token, repo))
       const problems = problemsFor(slug, next, entries)
       if (problems.length) {
@@ -445,7 +446,8 @@ export function registerManage(admin: Hono<any>, { repoOf, signedOutBy, failures
       }
       const name = text(next.name)
       const title = `Add ${name} to the ring (#${pull.number})`
-      const edited = !file || serialize(next) !== file.text
+      // Compare the details, not the bytes: their file may be formatted differently.
+      const edited = !original || serialize(next) !== serialize(original)
 
       let head = pull.head.sha
       if (edited) {

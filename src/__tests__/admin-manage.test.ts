@@ -194,6 +194,16 @@ describe('admin join requests', () => {
     expect(sent(writes()[0])).toMatchObject({ merge_method: 'squash', sha: 'head-1' })
   })
 
+  it('does not treat formatting differences as an edit', async () => {
+    const { writes } = github({
+      ...routes(),
+      [`GET ${API}/repos/carol/ring/contents/members/carol.json`]: () => json({ sha: 'blob-1', content: base64(JSON.stringify(carol)) }),
+      [`PUT ${API}/repos/owner/ring/pulls/7/merge`]: () => json({ merged: true }),
+    })
+    await post('/admin/requests/7/approve', { head: 'head-1', ...carol })
+    expect(writes().map((w) => w.url)).toEqual([`${API}/repos/owner/ring/pulls/7/merge`])
+  })
+
   it('saves edits to their branch before merging', async () => {
     const { writes } = github({
       ...routes(),
