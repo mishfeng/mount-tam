@@ -446,7 +446,12 @@ export function registerManage(admin: Hono<any>, { repoOf, signedOutBy, failures
       if (edited) {
         try {
           if (!pull.head.repo || !file) throw new GitHubError(404, 'The branch is gone.')
-          head = await putFile(token, pull.head.repo.full_name, path, serialize(next), `Tidy ${name}'s details`, { sha: file.sha, branch: pull.head.ref })
+          const commit = await putFile(token, pull.head.repo.full_name, path, serialize(next), `Tidy ${name}'s details`, { sha: file.sha, branch: pull.head.ref })
+          // If they pushed in the meantime, the edit landed on top of commits the admin has not seen.
+          if (commit.parents.length !== 1 || commit.parents[0] !== pull.head.sha) {
+            return back(c, `Nothing was approved: #${pull.number} changed while your edits were being saved. Review it again.`, false)
+          }
+          head = commit.sha
         } catch (error) {
           if (!(error instanceof GitHubError) || error.status === 401) throw error
           // Their branch does not accept edits from maintainers: add the file to main directly and credit them.

@@ -127,7 +127,7 @@ export async function getFile(token: string, repo: string, path: string, ref: st
   }
 }
 
-/** Creates or updates a file in one commit and returns the new commit's id. */
+/** Creates or updates a file in one commit and returns the new commit's id and its parents. */
 export async function putFile(
   token: string,
   repo: string,
@@ -135,12 +135,12 @@ export async function putFile(
   text: string,
   message: string,
   options: { sha?: string; branch?: string } = {},
-): Promise<string> {
-  const body = await api<{ commit: { sha: string } }>(token, `/repos/${repo}/contents/${path}`, {
+): Promise<{ sha: string; parents: string[] }> {
+  const body = await api<{ commit: { sha: string; parents?: { sha: string }[] } }>(token, `/repos/${repo}/contents/${path}`, {
     method: 'PUT',
     body: JSON.stringify({ message, content: encodeBase64(text), sha: options.sha, branch: options.branch ?? 'main' }),
   })
-  return body.commit.sha
+  return { sha: body.commit.sha, parents: (body.commit.parents ?? []).map((p) => p.sha) }
 }
 
 export const deleteFile = (token: string, repo: string, path: string, sha: string, message: string) =>

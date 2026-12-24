@@ -187,7 +187,7 @@ describe('admin join requests', () => {
   it('saves edits to their branch before merging', async () => {
     const { writes } = github({
       ...routes(),
-      [`PUT ${API}/repos/carol/ring/contents/members/carol.json`]: () => json({ commit: { sha: 'head-2' } }),
+      [`PUT ${API}/repos/carol/ring/contents/members/carol.json`]: () => json({ commit: { sha: 'head-2', parents: [{ sha: 'head-1' }] } }),
       [`PUT ${API}/repos/owner/ring/pulls/7/merge`]: () => json({ merged: true }),
     })
     await post('/admin/requests/7/approve', { head: 'head-1', name: 'Carol Danvers', url: 'https://carol.test', from: 'Portland, OR', instagram: '', x: '', linkedin: '' })
@@ -195,6 +195,16 @@ describe('admin join requests', () => {
     expect(sent(writes()[0])).toMatchObject({ branch: 'patch-1', sha: 'blob-1' })
     expect(decoded(writes()[0]).name).toBe('Carol Danvers')
     expect(sent(writes()[1]).sha).toBe('head-2')
+  })
+
+  it('does not merge when they pushed while the edit was being saved', async () => {
+    const { writes } = github({
+      ...routes(),
+      [`PUT ${API}/repos/carol/ring/contents/members/carol.json`]: () => json({ commit: { sha: 'head-3', parents: [{ sha: 'sneaky' }] } }),
+    })
+    const res = await post('/admin/requests/7/approve', { head: 'head-1', name: 'Carol Danvers', url: 'https://carol.test' })
+    expect(res.headers.get('location')).toContain('error=Nothing%20was%20approved')
+    expect(writes()).toHaveLength(1)
   })
 
   it('adds the member to main with credit when their branch cannot be edited', async () => {
